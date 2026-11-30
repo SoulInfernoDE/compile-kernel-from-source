@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
+<h1 align="center">Kernel Upgrade (v4.4)</h1>
 
-# Kernel Upgrade (v4.4)
+<p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
 [🇩🇪 Wechseln zur deutschen Version](README_DE.md)
 
