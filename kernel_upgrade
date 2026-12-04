@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.5.1-stable"
+SCRIPT_VERSION="v4.5.2-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -477,9 +477,38 @@ esac
 is_custom_kernel() { # $1 = Kernel-Release
     local pkg src
     pkg=$(dpkg-query -S "/boot/vmlinuz-$1" 2>/dev/null | head -n 1 | cut -d: -f1 || true)
-    [ -n "$pkg" ] || return 0
+    if [ -z "$pkg" ]; then
+        # An unpackaged image in /boot comes from "make install": custom.
+        # No image at all (container, kernel deleted from /boot) is not ours.
+        [ -e "/boot/vmlinuz-$1" ] && return 0
+        pkg=$(dpkg-query -S "/lib/modules/$1" 2>/dev/null | tr ',' '\n' | grep -m 1 -o 'linux-image-[^:[:space:]]*' || true)
+        [ -n "$pkg" ] || return 1
+    fi
     src=$(dpkg-query -W -f '${source:Package}' "$pkg" 2>/dev/null || true)
     [ "$src" = "linux-upstream" ]
+}
+
+in_container() {
+    if command -v systemd-detect-virt >/dev/null 2>&1; then
+        systemd-detect-virt --container --quiet 2>/dev/null && return 0
+    fi
+    [ -e /run/.containerenv ] || [ -e /.dockerenv ] || grep -qa 'container=' /proc/1/environ 2>/dev/null
+}
+
+# How the running kernel relates to this system:
+#   custom    - self-built kernel installed here
+#   stock     - distribution kernel installed here
+#   container - the kernel belongs to the container host
+#   external  - booted, but not installed in /boot (removed or booted from elsewhere)
+running_kind() {
+    local r
+    r=$(uname -r)
+    if in_container; then echo container
+    elif [ ! -e "/boot/vmlinuz-$r" ]; then
+        if is_custom_kernel "$r"; then echo custom; else echo external; fi
+    elif is_custom_kernel "$r"; then echo custom
+    else echo stock
+    fi
 }
 
 installed_kernels() { # neueste zuerst
@@ -820,7 +849,7 @@ handle_resume() {
     info "Setze Kernel-Upgrade nach Neustart fort..." "Resuming kernel upgrade after reboot..."
     run rm -f "$AUTOSTART_FILE" "$RESUME_ARGS_FILE" "$RESUME_UI_FILE"
     clear_grub_boot_once
-    if is_custom_kernel "$(uname -r)"; then
+    if [ "$(running_kind)" = custom ]; then
         err "Achtung: Das System läuft weiterhin im Custom-Kernel $(uname -r). Dieser wird nicht entfernt." \
             "Warning: the system is still running the custom kernel $(uname -r). It will not be removed."
     fi
@@ -1300,7 +1329,7 @@ json_str() { local s="${1//\\/\\\\}"; s="${s//\"/\\\"}"; printf '"%s"' "$s"; }
 json_bool() { if "$@" >/dev/null 2>&1; then printf true; else printf false; fi; }
 
 print_status_json() {
-    local running v first=true sb="unknown" mok="none" hook="none" free_dir free_gb
+    local running v kind first=true sb="unknown" mok="none" hook="none" free_dir free_gb
     running=$(uname -r)
 
     if ! is_efi; then sb="unsupported"
@@ -1324,9 +1353,10 @@ print_status_json() {
 
     collect_purge_targets
     collect_stale_stock_packages
-    printf '{"script_version":%s,"running":%s,"running_custom":%s,"stock_kernel":%s,' \
-        "$(json_str "$SCRIPT_VERSION")" "$(json_str "$running")" \
-        "$(json_bool is_custom_kernel "$running")" "$(json_str "$(newest_stock_kernel)")"
+    kind=$(running_kind)
+    printf '{"script_version":%s,"running":%s,"running_kind":%s,"running_custom":%s,"stock_kernel":%s,' \
+        "$(json_str "$SCRIPT_VERSION")" "$(json_str "$running")" "$(json_str "$kind")" \
+        "$(json_bool test "$kind" = custom)" "$(json_str "$(newest_stock_kernel)")"
     printf '"localversion":%s,"secure_boot":%s,"mok":%s,"autosign":%s,' \
         "$(json_str "$LOCALVER")" "$(json_str "$sb")" "$(json_str "$mok")" "$(json_str "$hook")"
     printf '"free_gb":%s,"cores":%s,"work_dir":%s,"pending_resume":%s,"libc_dev_custom":%s,' \
@@ -1343,6 +1373,12 @@ print_status_json() {
     printf '{"id":"boot","path":"/boot","fs":%s,"need_mb":%s,"dbg_mb":0,"free_mb":%s}],' \
         "$(json_str "$(fs_of /boot)")" "$SP_BOOT" "$(free_mb_of /boot)"
     printf '"installed_systemwide":%s,"kernels":[' "$(json_bool test -x "$HOME/.scripts/kernel_upgrade")"
+    # The running kernel is always listed, even when it is not installed in /boot
+    if [ ! -e "/boot/vmlinuz-$running" ]; then
+        printf '{"version":%s,"custom":%s,"running":true,"external":%s}' "$(json_str "$running")" \
+            "$(json_bool test "$kind" = custom)" "$(json_str "$kind")"
+        first=false
+    fi
     while IFS= read -r v; do
         $first || printf ','
         first=false
@@ -1390,6 +1426,10 @@ fetch_releases() {
 list_kernels() {
     local v tag
     say "Installierte Kernel:" "Installed kernels:"
+    case "$(running_kind)" in
+        container) printf '  %-32s [%s]\n' "$(uname -r)" "$(L "Host-Kernel (Container), aktiv" "host kernel (container), running")" ;;
+        external) [ -e "/boot/vmlinuz-$(uname -r)" ] || printf '  %-32s [%s]\n' "$(uname -r)" "$(L "nicht in /boot, aktiv" "not in /boot, running")" ;;
+    esac
     while IFS= read -r v; do
         if is_custom_kernel "$v"; then tag="custom"; else tag="stock"; fi
         [ "$v" != "$(uname -r)" ] || tag="$tag, $(L "aktiv" "running")"
@@ -1436,8 +1476,12 @@ fi
 # CRITICAL ENVIRONMENT-CHECK: Neustart, wenn wir NICHT in einem offiziellen Kernel sind.
 # Der Neustart selbst kommt erst nach allen Downloads (siehe unten).
 NEED_REBOOT=false
-if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NO_REBOOT" = false ] && is_custom_kernel "$(uname -r)"; then
+if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NO_REBOOT" = false ] && [ "$(running_kind)" = custom ]; then
     NEED_REBOOT=true
+fi
+if in_container; then
+    info "Container erkannt: Der laufende Kernel $(uname -r) gehört zum Host. Hier gebaute Kernel startet dieser Container nicht." \
+         "Container detected: the running kernel $(uname -r) belongs to the host. Kernels built here are not booted by this container."
 fi
 
 if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NEED_REBOOT" = false ]; then

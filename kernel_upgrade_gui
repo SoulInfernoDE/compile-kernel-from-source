@@ -628,10 +628,16 @@ class MainWindow(Adw.ApplicationWindow):
 
         for kernel in self.status.get("kernels", []):
             version = kernel["version"]
-            kind = T("Custom-Build", "Custom build") if kernel["custom"] else T("Distribution", "Distribution")
+            external = kernel.get("external")
+            if external == "container":
+                kind = T("Host-Kernel (Container)", "Host kernel (container)")
+            elif external:
+                kind = T("Nicht in /boot installiert", "Not installed in /boot")
+            else:
+                kind = T("Custom-Build", "Custom build") if kernel["custom"] else T("Distribution", "Distribution")
             row = Adw.ActionRow(title=version, subtitle=kind + (T(" · aktiv", " · running") if kernel["running"] else ""))
             row.add_prefix(Gtk.Image(icon_name="emblem-ok-symbolic" if kernel["running"] else "application-x-firmware-symbolic"))
-            if kernel["custom"]:
+            if kernel["custom"] and not external:
                 sign = self._row_button("document-edit-symbolic", T("Mit MOK signieren", "Sign with MOK"))
                 sign.connect("clicked", lambda _b, v=version: self.run_task(
                     T(f"Signiere {v}", f"Signing {v}"), ["--signonly", v, "--yes"]))
@@ -1030,7 +1036,12 @@ class MainWindow(Adw.ApplicationWindow):
                 label.add_css_class(cls)
             self.hero_chips.append(label)
 
-        chip(T("Custom-Build", "Custom build") if st.get("running_custom") else T("Distributions-Kernel", "Distribution kernel"))
+        kind = st.get("running_kind") or ("custom" if st.get("running_custom") else "stock")
+        chip({
+            "custom": T("Custom-Build", "Custom build"),
+            "container": T("Host-Kernel (Container)", "Host kernel (container)"),
+            "external": T("Nicht in /boot installiert", "Not installed in /boot"),
+        }.get(kind, T("Distributions-Kernel", "Distribution kernel")), "warn" if kind in ("container", "external") else None)
         if st.get("secure_boot") == "enabled":
             chip("Secure Boot", "good")
         latest = self.latest_stable
