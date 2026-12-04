@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.4)</h1>
+<h1 align="center">Kernel Upgrade (v4.5)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -24,9 +24,15 @@ A fully automated bash script with a graphical front end to compile, install, an
 
 - **🔄 Smart Version Validation:** Detects if the target kernel is already running or installed and offers alternatives. Packages that were already built are reused instead of recompiled.
 
-- **🧹 Thorough Cleanup (`--purge-custom`, `--cleanup`):** Custom kernels are identified reliably by package origin, not by name. Removes packages, modules, headers, debug symbols, orphaned directories and old build leftovers. Distribution kernels are never touched.
+- **🧹 Thorough Cleanup (`--purge-custom`, `--cleanup`):** Custom kernels are identified reliably by package origin, not by name. Removes packages, modules, headers, debug symbols, orphaned directories and old build leftovers. It also purges headers, tools and config remnants of distribution kernels that are no longer installed (update managers mark them as manually installed, so `apt autoremove` keeps them). This applies to every cleanup, is on by default and can be switched off with `--no-purge-orphans` or in the GUI. Installed distribution kernels are never touched.
 
-- **🔁 Safety Reboot:** If a custom kernel is running, the system reboots once via `grub-reboot` into the distribution kernel, cleans up, and resumes the build automatically after login (in a terminal or in the GUI). Aborting the countdown reverts everything. Use `--no-reboot` to skip the reboot.
+- **🔁 Safety Reboot:** If a custom kernel is running, the system reboots once via `grub-reboot` into the distribution kernel, cleans up, and resumes the build automatically after login (in a terminal or in the GUI). Everything that needs the internet (version lookup, kernel download with checksum, dependencies) is done **before** the reboot, so the build continues right away even while Wi-Fi is still connecting. Aborting the countdown reverts everything. Use `--no-reboot` to skip the reboot.
+
+- **💾 Disk Space Estimate:** Before anything is downloaded, the script (and the GUI) shows roughly how much space download & build, installation and `/boot` need and how much is free, adding up areas on the same drive. With too little space it stops and asks.
+
+- **📁 Selectable Build Folder:** Build wherever there is room (`--build-dir` or in the GUI). A folder that is not empty is never emptied; the build then uses its own subfolder `kernel_upgrade_build`.
+
+- **⚙️ Saved Settings:** The GUI keeps your choices (build folder, jobs, cleanup options, debug package …) in `~/.config/kernel_upgrade/kernel_upgrade.conf`. The script reads the same file, command line options take precedence.
 
 - **Autosign Integration:** Installs a post-install hook that automatically signs future kernels.
 
@@ -55,10 +61,16 @@ That's it: script and GUI are installed to `~/.scripts`. Open a new terminal and
 Build
 --kernelversion VER     Force a version (e.g. 6.12.1) or a channel: stable | longterm | mainline
 --jobs N                Number of parallel build jobs (default: all cores)
+--build-dir DIR         Build folder (default: ~/Downloads/kernel_upgrade_build)
 --no-reboot             No safety reboot; build from the running custom kernel
 --purge-custom          Deletes old custom kernels including leftovers
+--purge-orphans         During cleanups, also remove orphaned packages of old
+                        distribution kernels (default: on)
+--no-purge-orphans      Do not remove orphaned packages
 --with-dbg              Also install the (large) debug package
 --keep-source           Keep the source tree after a successful build
+--install-only          Only install existing finished packages, do not build
+--ignore-space          Continue even if the space estimate says it is too little
 -y, --yes               Answer all prompts with their default
 --no-autosign           Do not install the autosign hook
 --dry-run               Only show what would happen
@@ -77,6 +89,19 @@ Manage
 
 Environment variables: `KU_BUILD_DIR` (build directory), `KU_LOCALVERSION` (suffix, default `-waydroid`), `KU_NO_UPDATE=1`, `KU_NET_WAIT` (seconds to wait for the network, default 60).
 
+**Settings file** `~/.config/kernel_upgrade/kernel_upgrade.conf` (written by the GUI, read by the script; command line options win):
+
+```
+BUILD_DIR=/mnt/data/kernel
+JOBS=0              # 0 = all cores
+WITH_DBG=false
+KEEP_SOURCE=false
+PURGE_CUSTOM=false
+PURGE_ORPHANS=true
+AUTOSIGN=true
+SAFETY_REBOOT=true
+```
+
 ## 🔐 Secure Boot Note
 
 On the first run the script offers to generate new MOK keys and asks for a one-time password.
@@ -91,7 +116,8 @@ The new kernel can now be booted securely.
 | Path | Purpose |
 | --- | --- |
 | `~/.scripts/` | Installation path of `kernel_upgrade` and `kernel_upgrade_gui` |
-| `~/Downloads/kernel_upgrade_build/` | Build directory: sources, build log and finished `.deb` packages |
+| `~/Downloads/kernel_upgrade_build/` | Default build folder: sources, build log and finished `.deb` packages |
+| `~/.config/kernel_upgrade/kernel_upgrade.conf` | Saved settings of GUI and script |
 | `~/.mok_keys/` | Your private UEFI keys (PEM and DER) |
 | `/var/lib/shim-signed/mok/` | System path of the keys for `sbsign`, `dkms` and `kmodsign` |
 | `/etc/kernel/postinst.d/sign_kernel_images` | Autosign hook |

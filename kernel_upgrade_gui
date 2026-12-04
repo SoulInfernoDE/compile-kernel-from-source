@@ -39,6 +39,62 @@ RELEASES_URL = "https://www.kernel.org/releases.json"
 PROJECT_URL = "https://github.com/SoulInfernoDE/compile-kernel-from-source"
 NET_WAIT = 60  # seconds to wait for the network before giving up
 
+# Settings file shared with the script (plain KEY=value lines, never sourced).
+CONFIG_FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+                           "kernel_upgrade", "kernel_upgrade.conf")
+SETTING_DEFAULTS = {
+    "BUILD_DIR": "",
+    "JOBS": "0",               # 0 = all cores
+    "WITH_DBG": "false",
+    "KEEP_SOURCE": "false",
+    "PURGE_CUSTOM": "false",
+    "PURGE_ORPHANS": "true",
+    "AUTOSIGN": "true",
+    "SAFETY_REBOOT": "true",
+}
+
+
+def load_settings():
+    values = dict(SETTING_DEFAULTS)
+    try:
+        with open(CONFIG_FILE, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        if sep and key in SETTING_DEFAULTS and not key.startswith("#"):
+            values[key] = value.strip().strip('"')
+    return values
+
+
+def save_settings(values):
+    """Update the known keys in place and keep comments and unknown lines."""
+    try:
+        with open(CONFIG_FILE, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        lines = ["# kernel_upgrade settings - shared by the script and the GUI.",
+                 "# Command line options take precedence."]
+    seen = set()
+    for i, line in enumerate(lines):
+        key = line.partition("=")[0].strip()
+        if key in values and "=" in line and not key.startswith("#"):
+            lines[i] = f"{key}={values[key]}"
+            seen.add(key)
+    lines += [f"{key}={values[key]}" for key in SETTING_DEFAULTS if key not in seen]
+    os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
+    tmp = CONFIG_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    os.replace(tmp, CONFIG_FILE)
+
+
+def fmt_gb(mb):
+    text = f"{mb / 1024:.1f}"
+    return (text.replace(".", ",") if GERMAN else text) + " GB"
+
 _LANG = os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or ""
 GERMAN = _LANG.startswith("de")
 
@@ -304,6 +360,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._marker_tail = ""
         self._mok_pending = False
         self.busy_widgets = []
+        self.settings = load_settings()
+        self._applying = False  # true while rows are changed by code, not by the user
         self.runner = Runner(self._on_output, self._on_exit, self._on_echo)
 
         self.toasts = Adw.ToastOverlay()
@@ -429,11 +487,14 @@ class MainWindow(Adw.ApplicationWindow):
             subtitle=T("Startet einmalig in den Distributions-Kernel, entfernt alle alten Custom-Kernel und baut danach automatisch weiter.",
                        "Reboots once into the distribution kernel, removes all old custom kernels and continues the build automatically."),
             active=True)
-        self.reboot_row.connect("notify::active", lambda *_: self._sync_options())
         self.purge_row = Adw.SwitchRow(
             title=T("Alte Custom-Kernel entfernen", "Remove old custom kernels"),
             subtitle=T("Löscht frühere Eigenbau-Kernel samt Modulen, Headern und Build-Resten.",
                        "Deletes earlier self-built kernels including modules, headers and build leftovers."))
+        self.orphan_row = Adw.SwitchRow(
+            title=T("Verwaiste Kernel-Pakete ebenfalls entfernen", "Also remove orphaned kernel packages"),
+            subtitle=T("Bei jeder Bereinigung: Header, Tools und Konfigurationsreste von Distributions-Kerneln, die nicht mehr installiert sind.",
+                       "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed."))
         self.autosign_row = Adw.SwitchRow(
             title=T("Autosign-Hook installieren", "Install autosign hook"),
             subtitle=T("Signiert künftig jeden neu installierten Kernel automatisch.",
@@ -449,9 +510,36 @@ class MainWindow(Adw.ApplicationWindow):
         self.jobs_row = Adw.SpinRow.new_with_range(1, os.cpu_count() or 1, 1)
         self.jobs_row.set_title(T("Parallele Build-Jobs", "Parallel build jobs"))
         self.jobs_row.set_value(os.cpu_count() or 1)
-        for row in (self.reboot_row, self.purge_row, self.autosign_row, self.dbg_row, self.keep_row, self.jobs_row):
+        self.builddir_row = Adw.ActionRow(title=T("Bauordner", "Build folder"))
+        self.builddir_row.add_prefix(Gtk.Image(icon_name="folder-symbolic"))
+        self.builddir_reset = Gtk.Button(icon_name="edit-undo-symbolic", valign=Gtk.Align.CENTER,
+                                         tooltip_text=T("Standardordner verwenden", "Use the default folder"))
+        self.builddir_reset.add_css_class("flat")
+        self.builddir_reset.connect("clicked", lambda *_: self._set_build_dir(""))
+        choose = Gtk.Button(label=T("Ändern …", "Change …"), valign=Gtk.Align.CENTER)
+        choose.connect("clicked", self._on_choose_build_dir)
+        self.builddir_row.add_suffix(self.builddir_reset)
+        self.builddir_row.add_suffix(choose)
+        self.busy_widgets += [choose, self.builddir_reset]
+        for row in (self.reboot_row, self.purge_row, self.orphan_row, self.autosign_row, self.dbg_row,
+                    self.keep_row, self.jobs_row, self.builddir_row):
             opts.add(row)
         page.add(opts)
+        self._apply_settings()
+        for row in (self.reboot_row, self.purge_row, self.orphan_row, self.autosign_row, self.dbg_row, self.keep_row):
+            row.connect("notify::active", self._on_option_changed)
+        self.jobs_row.connect("notify::value", self._on_option_changed)
+
+        self.space_group = Adw.PreferencesGroup(
+            title=T("Speicherbedarf (geschätzt)", "Disk space needed (estimate)"),
+            description=T("Für Download, Bau und Installation. Bereiche auf demselben Laufwerk werden zusammengezählt.",
+                          "For download, build and installation. Areas on the same drive are added up."))
+        self.space_rows = {
+            "work": self._status_row(self.space_group, T("Download & Bau", "Download & build"), "folder-download-symbolic"),
+            "root": self._status_row(self.space_group, T("Installation", "Installation"), "drive-harddisk-symbolic"),
+            "boot": self._status_row(self.space_group, "/boot", "drive-harddisk-system-symbolic"),
+        }
+        page.add(self.space_group)
 
         system = Adw.PreferencesGroup(title="System")
         self.sb_row = self._status_row(system, "Secure Boot", "security-high-symbolic")
@@ -463,14 +551,13 @@ class MainWindow(Adw.ApplicationWindow):
             T("Autosign-Hook installieren", "Install autosign hook"), ["--installautosign", "--yes"]))
         self.hook_row.add_suffix(self.hook_button)
         self.busy_widgets.append(self.hook_button)
-        self.disk_row = self._status_row(system, T("Freier Speicher", "Free disk space"), "drive-harddisk-symbolic")
         self.libc_row = self._status_row(system, "linux-libc-dev", "dialog-warning-symbolic")
         page.add(system)
         return page
 
     @staticmethod
     def _status_row(group, title, icon):
-        row = Adw.ActionRow(title=title)
+        row = Adw.ActionRow(title=title, use_markup=False)
         row.add_prefix(Gtk.Image(icon_name=icon))
         row.value = Gtk.Label(valign=Gtk.Align.CENTER)
         row.add_suffix(row.value)
@@ -627,25 +714,131 @@ class MainWindow(Adw.ApplicationWindow):
         self.hook_button.set_visible(hook != "current")
         self.hook_button.set_label(T("Aktualisieren", "Update") if hook == "outdated" else T("Installieren", "Install"))
         self.autosign_row.set_visible(hook == "none" and sb != "unsupported")
-        free = st.get("free_gb", 0)
-        self._set_status(self.disk_row, f"{free} GB", "warning" if free < 45 else "success", st.get("work_dir", ""))
+        self.builddir_row.set_subtitle(st.get("work_dir", ""))
+        self.builddir_reset.set_visible(bool(self.settings.get("BUILD_DIR")))
         self.libc_row.set_visible(bool(st.get("libc_dev_custom")))
         self._set_status(self.libc_row, T("Aus Custom-Build", "From custom build"), "warning",
                          T("Wird bei der Bereinigung auf die Distributions-Version zurückgesetzt.",
                            "Will be restored to the distribution version during cleanup."))
 
+        orphans = st.get("orphan_packages", 0)
+        self.orphan_row.set_subtitle(
+            T("Bei jeder Bereinigung: Header, Tools und Konfigurationsreste von Distributions-Kerneln, die nicht mehr installiert sind.",
+              "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed.")
+            + (T(f" Aktuell gefunden: {orphans} Pakete.", f" Currently found: {orphans} packages.") if orphans
+               else T(" Aktuell keine gefunden.", " None found at the moment.")))
         self.reboot_row.set_visible(bool(st.get("running_custom")))
         self.jobs_row.set_range(1, st.get("cores", 1))
         self._sync_options()
+        self._update_space()
         self._rebuild_kernel_rows()
         self._update_hero()
         self._update_banner()
 
+    # ------------------------------------------------------------- settings
+    def _apply_settings(self):
+        """Put the saved settings into the option rows."""
+        st = self.settings
+        self._applying = True
+        try:
+            self.reboot_row.set_active(st["SAFETY_REBOOT"] != "false")
+            self.purge_row.set_active(st["PURGE_CUSTOM"] == "true")
+            self.autosign_row.set_active(st["AUTOSIGN"] != "false")
+            self.dbg_row.set_active(st["WITH_DBG"] == "true")
+            self.keep_row.set_active(st["KEEP_SOURCE"] == "true")
+            jobs = int(st["JOBS"]) if st["JOBS"].isdigit() else 0
+            self.jobs_row.set_value(jobs if jobs > 0 else (os.cpu_count() or 1))
+        finally:
+            self._applying = False
+        self._sync_options()
+
+    def _save_settings(self):
+        try:
+            save_settings(self.settings)
+        except OSError as exc:
+            self.toast(T(f"Einstellungen konnten nicht gespeichert werden: {exc}",
+                         f"Settings could not be saved: {exc}"))
+
+    def _on_option_changed(self, row, _pspec):
+        if self._applying:
+            return
+        st = self.settings
+        if row is self.orphan_row:
+            st["PURGE_ORPHANS"] = "true" if row.get_active() else "false"
+        elif row is self.jobs_row:
+            jobs = int(row.get_value())
+            st["JOBS"] = "0" if jobs >= (self.status.get("cores") or os.cpu_count() or 1) else str(jobs)
+        else:
+            key = {self.reboot_row: "SAFETY_REBOOT", self.purge_row: "PURGE_CUSTOM", self.autosign_row: "AUTOSIGN",
+                   self.dbg_row: "WITH_DBG", self.keep_row: "KEEP_SOURCE"}[row]
+            if row is self.purge_row and not self.purge_row.get_sensitive():
+                return  # forced on by the safety reboot, not a user choice
+            st[key] = "true" if row.get_active() else "false"
+        self._save_settings()
+        self._sync_options()
+        if row is self.dbg_row:
+            self._update_space()
+
     def _sync_options(self):
         rebooting = self.reboot_row.get_visible() and self.reboot_row.get_active()
-        self.purge_row.set_sensitive(not rebooting)
-        if rebooting:
-            self.purge_row.set_active(True)
+        self._applying = True
+        try:
+            self.purge_row.set_sensitive(not rebooting)
+            self.purge_row.set_active(True if rebooting else self.settings["PURGE_CUSTOM"] == "true")
+            self.orphan_row.set_active(self.settings["PURGE_ORPHANS"] == "true")
+        finally:
+            self._applying = False
+
+    def _on_choose_build_dir(self, *_):
+        dialog = Gtk.FileDialog(title=T("Bauordner wählen", "Choose build folder"), modal=True)
+        current = self.settings.get("BUILD_DIR") or os.path.dirname(self.status.get("work_dir", "")) or os.path.expanduser("~")
+        if os.path.isdir(current):
+            dialog.set_initial_folder(Gio.File.new_for_path(current))
+
+        def done(dlg, result):
+            try:
+                folder = dlg.select_folder_finish(result)
+            except GLib.Error:
+                return  # cancelled
+            if folder and folder.get_path():
+                self._set_build_dir(folder.get_path())
+        dialog.select_folder(self, None, done)
+
+    def _set_build_dir(self, path):
+        self.settings["BUILD_DIR"] = path
+        self._save_settings()
+        self.refresh()
+        if path and os.path.basename(self.status.get("work_dir", "")) == "kernel_upgrade_build" \
+                and os.path.dirname(self.status.get("work_dir", "")) == os.path.realpath(path):
+            self.toast(T("Der Ordner ist nicht leer - gebaut wird im Unterordner „kernel_upgrade_build“.",
+                         "The folder is not empty - the build uses the subfolder “kernel_upgrade_build”."))
+
+    def _space_check(self):
+        """Return {id: (need_mb, free_mb, ok)}; areas on one file system are added up."""
+        areas = {a["id"]: a for a in self.status.get("space", [])}
+        need = {}
+        for area_id, area in areas.items():
+            mb = area.get("need_mb", 0)
+            if area_id == "root" and self.dbg_row.get_active():
+                mb += area.get("dbg_mb", 0)
+            need[area_id] = mb
+        totals = {}
+        for area_id, area in areas.items():
+            totals[area.get("fs")] = totals.get(area.get("fs"), 0) + need[area_id]
+        return {area_id: (need[area_id], area.get("free_mb", 0), totals[area.get("fs")] <= area.get("free_mb", 0))
+                for area_id, area in areas.items()}
+
+    def _update_space(self):
+        check = self._space_check()
+        for area_id, row in self.space_rows.items():
+            if area_id not in check:
+                row.set_visible(False)
+                continue
+            need, free, ok = check[area_id]
+            path = next((a.get("path", "") for a in self.status.get("space", []) if a["id"] == area_id), "")
+            self._set_status(row, T(f"~{fmt_gb(need)} nötig · {fmt_gb(free)} frei", f"~{fmt_gb(need)} needed · {fmt_gb(free)} free"),
+                             "success" if ok else "error",
+                             path if ok else T(f"{path} – zu wenig Platz", f"{path} – not enough space"))
 
     def _update_banner(self):
         if self._mok_pending or self.status.get("mok") == "pending":
@@ -786,25 +979,44 @@ class MainWindow(Adw.ApplicationWindow):
             args.append("--keep-source")
         if self.autosign_row.get_visible() and not self.autosign_row.get_active():
             args.append("--no-autosign")
+        args.append("--purge-orphans" if self.orphan_row.get_active() else "--no-purge-orphans")
         title = T(f"Kernel {version} bauen", f"Building kernel {version}")
 
+        short = [area_id for area_id, (_need, _free, ok) in self._space_check().items() if not ok]
+        if short:
+            names = {"work": T("Download & Bau", "Download & build"), "root": T("Installation", "Installation"),
+                     "boot": "/boot"}
+            self._confirm(
+                T("Vermutlich zu wenig Speicherplatz", "Probably not enough disk space"),
+                T(f"Nach der Schätzung reicht der Platz nicht für: {', '.join(names[a] for a in short)}.\n\n"
+                  "Unter „Bauordner“ lässt sich ein Ordner auf einem größeren Laufwerk wählen.",
+                  f"According to the estimate there is not enough space for: {', '.join(names[a] for a in short)}.\n\n"
+                  "Use “Build folder” to choose a folder on a larger drive."),
+                T("Trotzdem bauen", "Build anyway"),
+                lambda: self._start_build(title, args + ["--ignore-space"]), destructive=True)
+            return
+        self._start_build(title, args)
+
+    def _start_build(self, title, args):
         if self.status.get("running_custom") and self.reboot_row.get_active():
             stock = self.status.get("stock_kernel") or "?"
             self._confirm(
                 T("Der Rechner wird neu gestartet", "The computer is going to reboot"),
-                T(f"Nach 10 Sekunden Countdown startet das System einmalig in den Distributions-Kernel {stock}. "
-                  "Nach dem Login öffnet sich diese App wieder, entfernt die alten Custom-Kernel und baut weiter.\n\n"
+                T(f"Zuerst werden alle Downloads erledigt. Danach startet das System nach 10 Sekunden Countdown einmalig in den "
+                  f"Distributions-Kernel {stock}. Nach dem Login öffnet sich diese App wieder, entfernt die alten Custom-Kernel "
+                  "und baut weiter – auch wenn das Netzwerk dann noch nicht steht.\n\n"
                   "Bitte vorher alle offenen Dokumente speichern.",
-                  f"After a 10 second countdown the system reboots once into the distribution kernel {stock}. "
-                  "After login this app opens again, removes the old custom kernels and continues the build.\n\n"
+                  f"All downloads are done first. After a 10 second countdown the system then reboots once into the "
+                  f"distribution kernel {stock}. After login this app opens again, removes the old custom kernels and "
+                  "continues the build – even if the network is not up yet.\n\n"
                   "Please save all open documents first."),
                 T("Neu starten & bauen", "Reboot & build"),
                 lambda: self.run_task(title, args), destructive=True)
             return
         if self.status.get("running_custom"):
-            args.append("--no-reboot")
+            args = args + ["--no-reboot"]
         if self.purge_row.get_active():
-            args.append("--purge-custom")
+            args = args + ["--purge-custom"]
         self.run_task(title, args)
 
     def _on_cleanup_clicked(self, *_):
@@ -813,9 +1025,14 @@ class MainWindow(Adw.ApplicationWindow):
             T("Entfernt alle Custom-Kernel außer dem laufenden, verwaiste Module/Header, alte Build-Reste "
               "und nimmt einen abgebrochenen Neustart-Vorgang zurück. Distributions-Kernel bleiben unberührt.",
               "Removes all custom kernels except the running one, orphaned modules/headers, old build leftovers "
-              "and reverts an aborted reboot sequence. Distribution kernels stay untouched."),
+              "and reverts an aborted reboot sequence. Distribution kernels stay untouched."
+              + (T("\n\nDazu werden verwaiste Pakete alter Distributions-Kernel entfernt (Option „Verwaiste Kernel-Pakete ebenfalls entfernen“).",
+                   "\n\nOrphaned packages of old distribution kernels are removed as well (option “Also remove orphaned kernel packages”).")
+                 if self.orphan_row.get_active() else "")),
             T("Bereinigen", "Clean up"),
-            lambda: self.run_task(T("Bereinigung", "Cleanup"), ["--cleanup", "--yes"]), destructive=True)
+            lambda: self.run_task(T("Bereinigung", "Cleanup"),
+                                  ["--cleanup", "--yes"] + (["--purge-orphans"] if self.orphan_row.get_active() else [])),
+            destructive=True)
 
     def _confirm_remove(self, version):
         self._confirm(

@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.4-stable"
+SCRIPT_VERSION="v4.5-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -64,10 +64,18 @@ Bauen:
   --kernelversion VER      Version erzwingen (z.B. 6.12.1) oder Kanal wählen:
                            stable | longterm | mainline
   --jobs N                 Anzahl paralleler Build-Jobs (Standard: alle Kerne).
+  --build-dir DIR          Bauordner (Standard: ~/Downloads/kernel_upgrade_build).
+                           Ist DIR nicht leer, wird darin "kernel_upgrade_build" angelegt.
   --no-reboot              Kein Sicherheits-Neustart; baut im laufenden Custom-Kernel.
   --purge-custom           Löscht alte Custom-Kernel samt Resten.
+  --purge-orphans          Bei Bereinigungen zusätzlich verwaiste Pakete alter Distri-
+                           butions-Kernel entfernen (Header, Tools, Konfigurations-
+                           reste). Standard: an.
+  --no-purge-orphans       Verwaiste Pakete nicht entfernen.
   --with-dbg               Installiert zusätzlich das (große) Debug-Paket.
   --keep-source            Quellbaum nach erfolgreichem Build behalten.
+  --install-only           Vorhandene fertige Pakete nur installieren, nicht bauen.
+  --ignore-space           Trotz zu wenig Speicherplatz (laut Schätzung) fortfahren.
   -y, --yes                Alle Rückfragen mit dem Standard beantworten.
   --no-autosign            Autosign-Hook nicht (nach)installieren.
   --dry-run                Zeigt nur, was passieren würde (keine Änderungen).
@@ -85,6 +93,9 @@ Verwalten:
   --status-json            Systemstatus als JSON (für die GUI).
   --version                Zeigt die Skript-Version an.
   -h, --help               Zeigt diese Hilfe an.
+
+Einstellungen (auch von der GUI gespeichert): ~/.config/kernel_upgrade/kernel_upgrade.conf
+Optionen auf der Kommandozeile haben Vorrang.
 EOF
     else cat <<'EOF'
 Usage: kernel_upgrade [OPTIONS]
@@ -95,10 +106,18 @@ Build:
   --kernelversion VER      Force a version (e.g. 6.12.1) or pick a channel:
                            stable | longterm | mainline
   --jobs N                 Number of parallel build jobs (default: all cores).
+  --build-dir DIR          Build folder (default: ~/Downloads/kernel_upgrade_build).
+                           If DIR is not empty, "kernel_upgrade_build" is created in it.
   --no-reboot              No safety reboot; build from the running custom kernel.
   --purge-custom           Deletes old custom kernels including leftovers.
+  --purge-orphans          During cleanups, also remove orphaned packages of old
+                           distribution kernels (headers, tools, config remnants).
+                           Default: on.
+  --no-purge-orphans       Do not remove orphaned packages.
   --with-dbg               Also install the (large) debug package.
   --keep-source            Keep the source tree after a successful build.
+  --install-only           Only install existing finished packages, do not build.
+  --ignore-space           Continue even if the estimate says there is too little space.
   -y, --yes                Answer all prompts with their default.
   --no-autosign            Do not (re)install the autosign hook.
   --dry-run                Only show what would happen (no changes).
@@ -116,6 +135,9 @@ Manage:
   --status-json            System status as JSON (used by the GUI).
   --version                Show script version.
   -h, --help               Show this help.
+
+Settings (also saved by the GUI): ~/.config/kernel_upgrade/kernel_upgrade.conf
+Command line options take precedence.
 EOF
     fi
 }
@@ -123,7 +145,11 @@ EOF
 # --- PARAMETER-STEUERUNG ---
 MODE="build"
 PURGE_CUSTOM=false
+PURGE_ORPHANS=true
 RESUMED_FROM_REBOOT=false
+INSTALL_ONLY=false
+IGNORE_SPACE=false
+BUILD_DIR_OPT=""
 NO_REBOOT=false
 NO_UPDATE=false
 ASSUME_YES=false
@@ -135,6 +161,35 @@ MANUAL_KERNEL_VERSION=""
 SIGN_VERSION=""
 REMOVE_VERSION=""
 CPUCORES=$(nproc)
+BUILD_BASE=""
+RELEASES_JSON=""
+
+# --- EINSTELLUNGEN ---
+# Gemeinsame Einstellungsdatei von Skript und GUI. Sie wird nur gelesen und nie
+# per "source" ausgeführt; unbekannte Schlüssel und ungültige Werte werden ignoriert.
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/kernel_upgrade/kernel_upgrade.conf"
+is_bool() { [ "$1" = true ] || [ "$1" = false ]; }
+load_config() {
+    local key val
+    [ -r "$CONFIG_FILE" ] || return 0
+    while IFS='=' read -r key val || [ -n "$key" ]; do
+        key="${key//[[:space:]]/}"
+        case "$key" in ""|\#*) continue ;; esac
+        val="${val%$'\r'}"; val="${val#\"}"; val="${val%\"}"
+        case "$key" in
+            BUILD_DIR) BUILD_BASE="$val" ;;
+            JOBS) if [[ $val =~ ^[1-9][0-9]*$ ]]; then CPUCORES="$val"; fi ;;
+            WITH_DBG) if is_bool "$val"; then WITH_DBG="$val"; fi ;;
+            KEEP_SOURCE) if is_bool "$val"; then KEEP_SOURCE="$val"; fi ;;
+            PURGE_CUSTOM) if is_bool "$val"; then PURGE_CUSTOM="$val"; fi ;;
+            PURGE_ORPHANS) if is_bool "$val"; then PURGE_ORPHANS="$val"; fi ;;
+            AUTOSIGN) if is_bool "$val"; then WANT_AUTOSIGN="$val"; fi ;;
+            SAFETY_REBOOT) if [ "$val" = false ]; then NO_REBOOT=true; elif [ "$val" = true ]; then NO_REBOOT=false; fi ;;
+        esac
+    done < "$CONFIG_FILE"
+    return 0
+}
+load_config
 
 need_arg() { [[ -n "${2:-}" && $2 != --* ]] || die "Fehler: $1 benötigt ein Argument." "Error: $1 needs an argument."; }
 
@@ -156,6 +211,11 @@ while [[ $# -gt 0 ]]; do
     --autostart-resume) MODE="autostart"; shift ;;
     --remove) need_arg "$1" "${2:-}"; MODE="remove"; REMOVE_VERSION="$2"; shift 2 ;;
     --purge-custom) PURGE_CUSTOM=true; shift ;;
+    --purge-orphans) PURGE_ORPHANS=true; shift ;;
+    --no-purge-orphans) PURGE_ORPHANS=false; shift ;;
+    --install-only) INSTALL_ONLY=true; shift ;;
+    --ignore-space) IGNORE_SPACE=true; shift ;;
+    --build-dir) need_arg "$1" "${2:-}"; BUILD_DIR_OPT="$2"; shift 2 ;;
     --resumed) RESUMED_FROM_REBOOT=true; shift ;;
     --no-reboot) NO_REBOOT=true; shift ;;
     --no-update) NO_UPDATE=true; shift ;;
@@ -188,9 +248,26 @@ fi
 # --- KONFIGURATION ---
 CPATH="$HOME/Downloads"
 # Nicht "kernel_upgrade": so heißt auch das heruntergeladene Skript in ~/Downloads
-WORK="${KU_BUILD_DIR:-$CPATH/kernel_upgrade_build}"
+DEFAULT_WORK="$CPATH/kernel_upgrade_build"
 LEGACY_WORK="$CPATH/kernel_upgrade"
 WORK_MARKER=".kernel_upgrade_workdir"
+# Vorrang: --build-dir, dann KU_BUILD_DIR, dann die Einstellungsdatei
+if [ -n "$BUILD_DIR_OPT" ]; then BUILD_BASE="$BUILD_DIR_OPT"
+elif [ -n "${KU_BUILD_DIR:-}" ]; then BUILD_BASE="$KU_BUILD_DIR"
+fi
+if [ -n "$BUILD_BASE" ]; then
+    case "$BUILD_BASE" in "~") BUILD_BASE="$HOME" ;; "~/"*) BUILD_BASE="$HOME/${BUILD_BASE#\~/}" ;; esac
+    BUILD_BASE=$(realpath -m -- "$BUILD_BASE")
+    # Der Bauordner wird beim Aufräumen geleert. Ein fremder, nicht leerer Ordner
+    # wird deshalb nie selbst benutzt, sondern bekommt einen eigenen Unterordner.
+    if [ -d "$BUILD_BASE" ] && [ ! -f "$BUILD_BASE/$WORK_MARKER" ] && [ -n "$(ls -A "$BUILD_BASE" 2>/dev/null)" ]; then
+        WORK="$BUILD_BASE/kernel_upgrade_build"
+    else
+        WORK="$BUILD_BASE"
+    fi
+else
+    WORK="$DEFAULT_WORK"
+fi
 LOCALVER="${KU_LOCALVERSION:--waydroid}"
 USER_MOK_DIR="$HOME/.mok_keys"
 SYS_MOK_DIR="/var/lib/shim-signed/mok"
@@ -441,11 +518,29 @@ collect_purge_targets() { # $1 = optional: nur dieses Release
 
 # bindeb-pkg baut auch linux-libc-dev. Frühere Skript-Versionen haben damit das
 # Distributions-Paket überschrieben - hier wird es wiederhergestellt.
+libc_dev_candidate() { # leer, wenn linux-libc-dev nicht aus einem Custom-Build stammt
+    local src
+    src=$(dpkg-query -W -f '${source:Package}' linux-libc-dev 2>/dev/null || true)
+    [ "$src" = "linux-upstream" ] || return 0
+    apt-cache madison linux-libc-dev 2>/dev/null | awk -F'|' '{ gsub(/ /, "", $2); print $2 }' | sort -V | tail -n 1 || true
+}
+
+# Vor dem Sicherheits-Neustart: Paket nur in den apt-Cache laden, damit die
+# Wiederherstellung danach ohne Netzwerk klappt.
+prefetch_libc_dev() {
+    local cand
+    cand=$(libc_dev_candidate)
+    [ -n "$cand" ] || return 0
+    info "Lade linux-libc-dev $cand vorab herunter..." "Pre-downloading linux-libc-dev $cand..."
+    run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -d --allow-downgrades "linux-libc-dev=$cand" >/dev/null \
+        || err "Vorab-Download von linux-libc-dev fehlgeschlagen." "Pre-download of linux-libc-dev failed."
+}
+
 restore_libc_dev() {
     local src cand
     src=$(dpkg-query -W -f '${source:Package}' linux-libc-dev 2>/dev/null || true)
     [ "$src" = "linux-upstream" ] || return 0
-    cand=$(apt-cache madison linux-libc-dev 2>/dev/null | awk -F'|' '{ gsub(/ /, "", $2); print $2 }' | sort -V | tail -n 1 || true)
+    cand=$(libc_dev_candidate)
     if [ -z "$cand" ]; then
         err "linux-libc-dev stammt aus einem Custom-Build, aber im Repository wurde keine Version gefunden." "linux-libc-dev comes from a custom build, but no repository version was found."
         return 0
@@ -498,6 +593,51 @@ purge_collected() {
     run sudo update-grub
 }
 
+kernel_abi() { # "linux-hwe-7.0-headers-7.0.0-28" / "7.0.0-28-generic" -> "7.0.0-28"
+    grep -oE '[0-9]+\.[0-9]+\.[0-9]+-[0-9]+' <<<"$1" | tail -n 1 || true
+}
+
+# Distribution kernels leave version-bound packages behind that apt never
+# autoremoves when they were installed by a GUI updater (they count as manual):
+# headers/tools of kernels that are long gone and "rc" config remnants.
+STALE_PKGS=()
+collect_stale_stock_packages() {
+    local status pkg src abi v
+    local -A keep=()
+    STALE_PKGS=()
+    keep[$(kernel_abi "$(uname -r)")]=1
+    while IFS= read -r v; do
+        abi=$(kernel_abi "$v")
+        [ -z "$abi" ] || keep[$abi]=1
+    done < <(installed_kernels)
+
+    while IFS=$'\t' read -r status pkg src; do
+        case "$src" in
+            linux|linux-hwe-*|linux-signed*|linux-main-*|linux-oem-*|linux-lowlatency*|linux-restricted-modules*) ;;
+            *) continue ;;
+        esac
+        case "$pkg" in linux-*) ;; *) continue ;; esac
+        abi=$(kernel_abi "$pkg")
+        [ -n "$abi" ] || continue            # meta packages, linux-libc-dev, linux-tools-common
+        [ -z "${keep[$abi]:-}" ] || continue # belongs to an installed or the running kernel
+        case "$status" in ii*|rc*|iU*|iF*|iH*) STALE_PKGS+=("$pkg") ;; esac
+    done < <(dpkg-query -W -f '${db:Status-Abbrev}\t${Package}\t${source:Package}\n' 'linux-*' 2>/dev/null || true)
+}
+
+purge_stale_stock_packages() {
+    collect_stale_stock_packages
+    if [ "${#STALE_PKGS[@]}" -eq 0 ]; then return 0; fi
+    if [ "$PURGE_ORPHANS" != true ]; then
+        info "Hinweis: ${#STALE_PKGS[@]} verwaiste Pakete alter Distributions-Kernel gefunden. Entfernen mit --purge-orphans." \
+             "Note: found ${#STALE_PKGS[@]} orphaned packages of old distribution kernels. Remove them with --purge-orphans."
+        return 0
+    fi
+    info "Verwaiste Distributions-Pakete ohne zugehörigen Kernel:" "Orphaned distribution packages without a matching kernel:"
+    printf '  %s\n' "${STALE_PKGS[@]}"
+    run sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${STALE_PKGS[@]}" \
+        || err "Verwaiste Distributions-Pakete konnten nicht entfernt werden." "Could not remove orphaned distribution packages."
+}
+
 purge_old_custom_kernels() {
     info "Bereinige alte Custom-Kernel-Reste aus dem System..." "Cleaning up old custom kernel leftovers..."
     collect_purge_targets
@@ -505,6 +645,7 @@ purge_old_custom_kernels() {
         info "Überspringe den aktiv geladenen Kernel $(uname -r)." "Skipping the running kernel $(uname -r)."
     fi
     purge_collected
+    purge_stale_stock_packages
     restore_libc_dev
     clean_legacy_artifacts
     ok "System-Bereinigung abgeschlossen." "System cleanup finished."
@@ -625,8 +766,8 @@ handle_resume() {
 handle_one_time_reboot() {
     local target entry i args=() desktop_exec
     info "Sicherheits-Boot: Es läuft ein Custom-Kernel." "Safety boot: a custom kernel is running."
-    info "Das System startet einmalig in den offiziellen Distributions-Kernel, bereinigt alte Custom-Kernel und setzt den Build nach dem Login automatisch fort." \
-         "The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login."
+    info "Alle Downloads sind erledigt. Das System startet einmalig in den offiziellen Distributions-Kernel, bereinigt alte Custom-Kernel und setzt den Build nach dem Login automatisch fort - auch wenn das Netzwerk dann noch nicht steht." \
+         "All downloads are done. The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login - even if the network is not up yet."
     info "(Mit --no-reboot lässt sich der Neustart überspringen.)" "(Use --no-reboot to skip the reboot.)"
 
     target=$(newest_stock_kernel)
@@ -638,11 +779,15 @@ handle_one_time_reboot() {
     say "Gewählter Kernel für Reboot: $target" "Selected kernel for reboot: $target"
     say "GRUB-Eintrag: ${entry:-?}" "GRUB entry: ${entry:-?}"
 
-    args=(--resumed --purge-custom)
-    [ -z "$MANUAL_KERNEL_VERSION" ] || args+=(--kernelversion "$MANUAL_KERNEL_VERSION")
+    # Die Version ist bereits aufgelöst und heruntergeladen: nach dem Neustart wird
+    # kein Netzwerk mehr gebraucht.
+    args=(--resumed --purge-custom --kernelversion "${KERNEL_VERSION:-$MANUAL_KERNEL_VERSION}" --build-dir "$WORK")
     [ "$ASSUME_YES" = false ] || args+=(--yes)
     [ "$WITH_DBG" = false ] || args+=(--with-dbg)
     [ "$KEEP_SOURCE" = false ] || args+=(--keep-source)
+    [ "${SKIP_BUILD:-false}" = false ] || args+=(--install-only)
+    [ "$IGNORE_SPACE" = false ] || args+=(--ignore-space)
+    if [ "$PURGE_ORPHANS" = true ]; then args+=(--purge-orphans); else args+=(--no-purge-orphans); fi
     [ "$WANT_AUTOSIGN" = true ] || args+=(--no-autosign)
     [ "$CPUCORES" = "$(nproc)" ] || args+=(--jobs "$CPUCORES")
 
@@ -899,10 +1044,11 @@ _kernel_upgrade_completions() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-h --help --version --kernelversion --jobs --no-reboot --purge-custom --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --signonly --installautosign --uninstallautosign --install-system --update --no-update"
+    opts="-h --help --version --kernelversion --jobs --no-reboot --build-dir --install-only --ignore-space --purge-custom --purge-orphans --no-purge-orphans --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --signonly --installautosign --uninstallautosign --install-system --update --no-update"
 
     case "$prev" in
         --kernelversion) COMPREPLY=( $(compgen -W "stable longterm mainline" -- "$cur") ); return 0 ;;
+        --build-dir) COMPREPLY=( $(compgen -d -- "$cur") ); return 0 ;;
         --remove|--signonly) COMPREPLY=( $(compgen -W "$(ls /boot/vmlinuz-* 2>/dev/null | sed 's|/boot/vmlinuz-||')" -- "$cur") ); return 0 ;;
     esac
     if [[ ${cur} == -* ]] ; then
@@ -989,6 +1135,120 @@ EOF
 # STATUS / LISTE
 # ==============================================================================
 
+# ==============================================================================
+# SPEICHERBEDARF
+# ==============================================================================
+
+# Erfahrungswerte in MB (Ubuntu/Mint-Konfiguration als Basis). Mit Debug-Infos
+# wächst der Quellbaum beim Bauen auf rund 40 GB.
+SPACE_WORK_DEBUG=44000      # Tarball + Quellbaum + Pakete, mit Debug-Infos
+SPACE_WORK_NODEBUG=10000    # dasselbe ohne Debug-Infos
+SPACE_ROOT=1500             # Module, Header und ggf. Build-Abhängigkeiten
+SPACE_ROOT_DBG=7000         # zusätzlich mit installiertem Debug-Paket
+SPACE_BOOT=200              # vmlinuz, initrd, System.map, config
+
+base_config_path() {
+    local stock
+    stock=$(newest_stock_kernel)
+    if [ -n "$stock" ] && [ -f "/boot/config-$stock" ]; then echo "/boot/config-$stock"
+    elif [ -f "/boot/config-$(uname -r)" ]; then echo "/boot/config-$(uname -r)"
+    fi
+}
+
+debug_info_enabled() {
+    local cfg
+    cfg=$(base_config_path)
+    [ -n "$cfg" ] && grep -q '^CONFIG_DEBUG_INFO=y' "$cfg" && ! grep -q '^CONFIG_DEBUG_INFO_NONE=y' "$cfg"
+}
+
+existing_parent() { # nächstes existierendes Verzeichnis eines (noch nicht angelegten) Pfads
+    local d="$1"
+    while [ ! -d "$d" ] && [ "$d" != / ]; do d=$(dirname "$d"); done
+    printf '%s' "$d"
+}
+fs_of() { df --output=target "$(existing_parent "$1")" 2>/dev/null | tail -n 1; }
+free_mb_of() { df -BM --output=avail "$(existing_parent "$1")" 2>/dev/null | tail -n 1 | tr -dc '0-9'; }
+deb_installed_mb() { # Summe der Installed-Size mehrerer .deb in MB
+    local kb=0 d
+    for d in "$@"; do
+        [ -f "$d" ] || continue
+        kb=$((kb + $(dpkg-deb -f "$d" Installed-Size 2>/dev/null || echo 0)))
+    done
+    echo $(((kb + 1023) / 1024))
+}
+
+# Setzt SP_WORK, SP_ROOT, SP_ROOT_DBG, SP_BOOT (MB). $1 = true, wenn fertige Pakete
+# vorliegen (dann entfällt der Bau und die echten Paketgrößen werden genutzt).
+estimate_space() {
+    local prebuilt="${1:-false}"
+    SP_BOOT=$SPACE_BOOT
+    if [ "$prebuilt" = true ]; then
+        SP_WORK=0
+        SP_ROOT=$(( $(deb_installed_mb "$DEB_IMAGE" "$DEB_HEADERS") + 200 ))
+        SP_ROOT_DBG=$(deb_installed_mb "$DEB_DBG")
+    elif debug_info_enabled; then
+        SP_WORK=$SPACE_WORK_DEBUG; SP_ROOT=$SPACE_ROOT; SP_ROOT_DBG=$SPACE_ROOT_DBG
+    else
+        SP_WORK=$SPACE_WORK_NODEBUG; SP_ROOT=$SPACE_ROOT; SP_ROOT_DBG=0
+    fi
+}
+
+gb() { # MB -> "12,3 GB" bzw. "12.3 GB"
+    local v
+    v=$(awk -v m="$1" 'BEGIN { printf "%.1f", m / 1024 }')
+    if $IS_DE; then v="${v/./,}"; fi
+    printf '%s GB' "$v"
+}
+
+find_debs() { # setzt DEB_IMAGE, DEB_HEADERS, DEB_DBG für Release $1
+    DEB_IMAGE=""; DEB_HEADERS=""; DEB_DBG=""
+    [ -n "${1:-}" ] && [ -d "$WORK" ] || return 0
+    DEB_IMAGE=$(ls -t "$WORK"/linux-image-"$1"_*.deb 2>/dev/null | head -n 1 || true)
+    DEB_HEADERS=$(ls -t "$WORK"/linux-headers-"$1"_*.deb 2>/dev/null | head -n 1 || true)
+    DEB_DBG=$(ls -t "$WORK"/linux-image-"$1"-dbg_*.deb 2>/dev/null | head -n 1 || true)
+}
+
+# Release der zuletzt vorab geladenen Version (für die Statusanzeige)
+installed_target_release() {
+    local v
+    v=$(sed -n 's/^VERSION=//p' "$WORK/.prefetch" 2>/dev/null | head -n 1 || true)
+    [ -z "$v" ] || expected_release "$v"
+}
+
+# Gibt die Speicherübersicht aus; Rückgabe 1, wenn ein Dateisystem zu voll ist.
+space_report() { # $1 = prebuilt
+    local root_need fs_w fs_r fs_b ok=0 row path label need fs
+    local -A total=()
+    estimate_space "${1:-false}"
+    root_need=$SP_ROOT
+    if [ "$WITH_DBG" = true ]; then root_need=$((root_need + SP_ROOT_DBG)); fi
+    fs_w=$(fs_of "$WORK"); fs_r=$(fs_of /usr); fs_b=$(fs_of /boot)
+    total[$fs_w]=$(( ${total[$fs_w]:-0} + SP_WORK ))
+    total[$fs_r]=$(( ${total[$fs_r]:-0} + root_need ))
+    total[$fs_b]=$(( ${total[$fs_b]:-0} + SP_BOOT ))
+
+    say "Speicherbedarf (geschätzt):" "Disk space needed (estimate):"
+    for row in "work|$WORK|$SP_WORK|$fs_w" "root|/usr|$root_need|$fs_r" "boot|/boot|$SP_BOOT|$fs_b"; do
+        IFS='|' read -r label path need fs <<<"$row"
+        case "$label" in
+            work) label=$(L "Download & Bau" "Download & build") ;;
+            root) label=$(L "Installation" "Installation") ;;
+            boot) label="/boot" ;;
+        esac
+        local free state
+        free=$(free_mb_of "$path")
+        if [ "${total[$fs]}" -le "${free:-0}" ]; then state=$(L "ok" "ok")
+        else state=$(L "ZU WENIG PLATZ" "NOT ENOUGH SPACE"); ok=1; fi
+        printf '  %-18s ~%-10s %s: %-10s %s  (%s)\n' "$label" "$(gb "$need")" "$(L "frei" "free")" \
+            "$(gb "${free:-0}")" "$state" "$path"
+    done
+    if [ "$fs_w" = "$fs_r" ] || [ "$fs_r" = "$fs_b" ] || [ "$fs_w" = "$fs_b" ]; then
+        info "  (Liegen mehrere Bereiche auf demselben Dateisystem, wird ihr Bedarf zusammengezählt.)" \
+             "  (Areas on the same file system are added up.)"
+    fi
+    return $ok
+}
+
 json_str() { local s="${1//\\/\\\\}"; s="${s//\"/\\\"}"; printf '"%s"' "$s"; }
 json_bool() { if "$@" >/dev/null 2>&1; then printf true; else printf false; fi; }
 
@@ -1016,6 +1276,7 @@ print_status_json() {
     free_gb=$(df -BG --output=avail "$free_dir" 2>/dev/null | tail -n 1 | tr -dc '0-9' || true)
 
     collect_purge_targets
+    collect_stale_stock_packages
     printf '{"script_version":%s,"running":%s,"running_custom":%s,"stock_kernel":%s,' \
         "$(json_str "$SCRIPT_VERSION")" "$(json_str "$running")" \
         "$(json_bool is_custom_kernel "$running")" "$(json_str "$(newest_stock_kernel)")"
@@ -1024,6 +1285,16 @@ print_status_json() {
     printf '"free_gb":%s,"cores":%s,"work_dir":%s,"pending_resume":%s,"libc_dev_custom":%s,' \
         "${free_gb:-0}" "$(nproc)" "$(json_str "$WORK")" "$(json_bool resume_armed)" \
         "$(json_bool test "$(dpkg-query -W -f '${source:Package}' linux-libc-dev 2>/dev/null || true)" = linux-upstream)"
+    printf '"orphan_packages":%s,' "${#STALE_PKGS[@]}"
+    find_debs "$(installed_target_release)"
+    if [ -n "$DEB_IMAGE" ] && [ -n "$DEB_HEADERS" ]; then estimate_space true; else estimate_space false; fi
+    printf '"config_file":%s,"space":[' "$(json_str "$CONFIG_FILE")"
+    printf '{"id":"work","path":%s,"fs":%s,"need_mb":%s,"dbg_mb":0,"free_mb":%s},' \
+        "$(json_str "$WORK")" "$(json_str "$(fs_of "$WORK")")" "$SP_WORK" "$(free_mb_of "$WORK")"
+    printf '{"id":"root","path":"/usr","fs":%s,"need_mb":%s,"dbg_mb":%s,"free_mb":%s},' \
+        "$(json_str "$(fs_of /usr)")" "$SP_ROOT" "$SP_ROOT_DBG" "$(free_mb_of /usr)"
+    printf '{"id":"boot","path":"/boot","fs":%s,"need_mb":%s,"dbg_mb":0,"free_mb":%s}],' \
+        "$(json_str "$(fs_of /boot)")" "$SP_BOOT" "$(free_mb_of /boot)"
     printf '"installed_systemwide":%s,"kernels":[' "$(json_bool test -x "$HOME/.scripts/kernel_upgrade")"
     while IFS= read -r v; do
         $first || printf ','
@@ -1115,14 +1386,23 @@ elif resume_armed; then
     cancel_pending_resume
 fi
 
-# CRITICAL ENVIRONMENT-CHECK: Neustart, wenn wir NICHT in einem offiziellen Kernel sind
+# CRITICAL ENVIRONMENT-CHECK: Neustart, wenn wir NICHT in einem offiziellen Kernel sind.
+# Der Neustart selbst kommt erst nach allen Downloads (siehe unten).
+NEED_REBOOT=false
 if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NO_REBOOT" = false ] && is_custom_kernel "$(uname -r)"; then
-    handle_one_time_reboot
-    exit 0
+    NEED_REBOOT=true
 fi
 
-if [ "$PURGE_CUSTOM" = true ] && [ "$RESUMED_FROM_REBOOT" = false ]; then
-    purge_old_custom_kernels
+if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NEED_REBOOT" = false ]; then
+    # Verwaiste Pakete werden nur im Rahmen einer Bereinigung entfernt
+    if [ "$PURGE_CUSTOM" = true ]; then
+        purge_old_custom_kernels
+    fi
+fi
+
+if [ "$NEED_REBOOT" = true ]; then
+    info "Ein Sicherheits-Neustart ist nötig. Vorher werden alle Downloads erledigt, damit der Bau danach auch ohne Netzwerk weiterläuft." \
+         "A safety reboot is needed. All downloads are done first, so the build continues afterwards even without a network."
 fi
 
 # ==============================================================================
@@ -1131,23 +1411,42 @@ fi
 
 stage 1 "Version ermitteln & Abhängigkeiten" "Resolve version & dependencies"
 
-if [ "$DRY_RUN" = true ] && ! { command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; }; then
-    die "Für --dry-run werden curl und jq benötigt." "--dry-run needs curl and jq."
-fi
-fetch_releases
-
-EXPLICIT_VERSION=false
-case "$MANUAL_KERNEL_VERSION" in
-    ""|stable|latest) KERNEL_VERSION=$(jq -r '.latest_stable.version' <<<"$RELEASES_JSON") ;;
-    longterm|lts) KERNEL_VERSION=$(jq -r 'first(.releases[] | select(.moniker=="longterm") | .version)' <<<"$RELEASES_JSON") ;;
-    mainline|rc) KERNEL_VERSION=$(jq -r 'first(.releases[] | select(.moniker=="mainline") | .version)' <<<"$RELEASES_JSON") ;;
-    *) KERNEL_VERSION="$MANUAL_KERNEL_VERSION"; EXPLICIT_VERSION=true ;;
-esac
-
 valid_kernel_version() { [[ $1 =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-rc[0-9]+)?$ ]]; }
 kernel_present() { # $1 = Release
     [ "$(uname -r)" = "$1" ] || [[ "$(dpkg-query -W -f '${db:Status-Abbrev}' "linux-image-$1" 2>/dev/null || true)" == ii* ]]
 }
+
+# Ergebnis eines früheren Downloads (u. a. vor dem Sicherheits-Neustart)
+PF_VERSION=""; PF_URL=""; PF_SHA=""
+if [ -f "$WORK/$WORK_MARKER" ] && [ -f "$WORK/.prefetch" ]; then
+    PF_VERSION=$(sed -n 's/^VERSION=//p' "$WORK/.prefetch" | head -n 1)
+    PF_URL=$(sed -n 's/^URL=//p' "$WORK/.prefetch" | head -n 1)
+    PF_SHA=$(sed -n 's/^SHA256=//p' "$WORK/.prefetch" | head -n 1)
+fi
+
+EXPLICIT_VERSION=false
+KERNEL_VERSION=""
+case "$MANUAL_KERNEL_VERSION" in
+    ""|stable|latest|longterm|lts|mainline|rc) ;;
+    *) KERNEL_VERSION="$MANUAL_KERNEL_VERSION"; EXPLICIT_VERSION=true ;;
+esac
+
+# Eine fest vorgegebene, bereits heruntergeladene Version braucht kein Netzwerk
+if [ "$EXPLICIT_VERSION" = true ] && [ "$PF_VERSION" = "$KERNEL_VERSION" ] && [ -n "$PF_URL" ] && [ -f "$WORK/${PF_URL##*/}" ]; then
+    ok "Kernel-Quellen $KERNEL_VERSION liegen bereits vor - kein Netzwerk nötig." \
+       "Kernel sources $KERNEL_VERSION are already present - no network needed."
+else
+    if [ "$DRY_RUN" = true ] && ! { command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; }; then
+        die "Für --dry-run werden curl und jq benötigt." "--dry-run needs curl and jq."
+    fi
+    fetch_releases
+fi
+
+case "$MANUAL_KERNEL_VERSION" in
+    ""|stable|latest) KERNEL_VERSION=$(jq -r '.latest_stable.version' <<<"$RELEASES_JSON") ;;
+    longterm|lts) KERNEL_VERSION=$(jq -r 'first(.releases[] | select(.moniker=="longterm") | .version)' <<<"$RELEASES_JSON") ;;
+    mainline|rc) KERNEL_VERSION=$(jq -r 'first(.releases[] | select(.moniker=="mainline") | .version)' <<<"$RELEASES_JSON") ;;
+esac
 
 valid_kernel_version "$KERNEL_VERSION" || die "Ungültige Kernel-Version: $KERNEL_VERSION" "Invalid kernel version: $KERNEL_VERSION"
 
@@ -1183,7 +1482,11 @@ fi
 
 EXPECT_REL=$(expected_release "$KERNEL_VERSION")
 MAJOR="${KERNEL_VERSION%%.*}"
-DL_URL=$(jq -r --arg v "$KERNEL_VERSION" 'first(.releases[] | select(.version==$v) | .source // empty) // empty' <<<"$RELEASES_JSON")
+DL_URL=""
+if [ -n "$RELEASES_JSON" ]; then
+    DL_URL=$(jq -r --arg v "$KERNEL_VERSION" 'first(.releases[] | select(.version==$v) | .source // empty) // empty' <<<"$RELEASES_JSON")
+fi
+if [ -z "$DL_URL" ] && [ "$PF_VERSION" = "$KERNEL_VERSION" ]; then DL_URL="$PF_URL"; fi
 if [ -z "$DL_URL" ]; then
     if [[ $KERNEL_VERSION == *-rc* ]]; then
         DL_URL="https://git.kernel.org/torvalds/t/linux-${KERNEL_VERSION}.tar.gz"
@@ -1194,48 +1497,95 @@ fi
 TARBALL="${DL_URL##*/}"
 say "Nutze Version: $KERNEL_VERSION  ->  $EXPECT_REL" "Using version: $KERNEL_VERSION  ->  $EXPECT_REL"
 
+# --- Speicherbedarf ---
+find_debs "$EXPECT_REL"
+PREBUILT=false
+if [ -n "$DEB_IMAGE" ] && [ -n "$DEB_HEADERS" ]; then PREBUILT=true; fi
+SPACE_OK=true
+space_report "$PREBUILT" || SPACE_OK=false
+
 if [ "$DRY_RUN" = true ]; then
     say "Download: $DL_URL" "Download: $DL_URL"
     say "Build-Verzeichnis: $WORK (make -j$CPUCORES bindeb-pkg)" "Build directory: $WORK (make -j$CPUCORES bindeb-pkg)"
+    if [ "$NEED_REBOOT" = true ]; then
+        say "Danach Sicherheits-Neustart:" "Then safety reboot:"
+        SKIP_BUILD=false
+        handle_one_time_reboot
+    fi
     ok "Dry-Run beendet - es wurde nichts verändert." "Dry run finished - nothing was changed."
     exit 0
+fi
+
+if [ "$SPACE_OK" = false ] && [ "$IGNORE_SPACE" = false ]; then
+    err "Für dieses Kernel-Upgrade ist voraussichtlich nicht genug Speicherplatz frei." \
+        "There is probably not enough free disk space for this kernel upgrade."
+    info "Tipp: Mit --build-dir (oder in der GUI) einen Bauordner auf einem größeren Laufwerk wählen." \
+         "Tip: choose a build folder on a larger drive with --build-dir (or in the GUI)."
+    ask_yn "$(L "Trotzdem fortfahren?" "Continue anyway?")" n || exit 1
 fi
 
 # --- Build-Verzeichnis ---
 # Ein eigenes Verzeichnis statt ~/Downloads, damit beim Aufräumen garantiert
 # nur Dateien dieses Skripts gelöscht werden.
 # Build-Verzeichnis früherer Versionen (v4.0 - v4.3) übernehmen
-if [ -z "${KU_BUILD_DIR:-}" ] && [ -f "$LEGACY_WORK/$WORK_MARKER" ] && [ ! -e "$WORK" ]; then
+if [ "$WORK" = "$DEFAULT_WORK" ] && [ -f "$LEGACY_WORK/$WORK_MARKER" ] && [ ! -e "$WORK" ]; then
     mv "$LEGACY_WORK" "$WORK"
 fi
 if [ -e "$WORK" ] && [ ! -d "$WORK" ]; then
-    die "$WORK ist eine Datei und kann nicht als Build-Verzeichnis dienen. Bitte verschieben oder KU_BUILD_DIR setzen." \
-        "$WORK is a file and cannot be used as build directory. Please move it or set KU_BUILD_DIR."
+    die "$WORK ist eine Datei und kann nicht als Bauordner dienen. Bitte einen anderen Bauordner wählen (--build-dir)." \
+        "$WORK is a file and cannot be used as build folder. Please choose another build folder (--build-dir)."
 fi
 if [ -d "$WORK" ] && [ ! -f "$WORK/$WORK_MARKER" ] && [ -n "$(ls -A "$WORK")" ]; then
-    die "$WORK existiert bereits und gehört nicht zu kernel_upgrade. Bitte KU_BUILD_DIR setzen." \
-        "$WORK already exists and does not belong to kernel_upgrade. Please set KU_BUILD_DIR."
+    die "$WORK existiert bereits und gehört nicht zu kernel_upgrade. Bitte einen anderen Bauordner wählen (--build-dir)." \
+        "$WORK already exists and does not belong to kernel_upgrade. Please choose another build folder (--build-dir)."
 fi
-mkdir -p "$WORK"
+mkdir -p "$WORK" || die "Bauordner $WORK kann nicht angelegt werden." "Cannot create build folder $WORK."
 touch "$WORK/$WORK_MARKER"
 
-find_debs() { # setzt DEB_IMAGE, DEB_HEADERS, DEB_DBG für Release $1
-    DEB_IMAGE=$(ls -t "$WORK"/linux-image-"$1"_*.deb 2>/dev/null | head -n 1 || true)
-    DEB_HEADERS=$(ls -t "$WORK"/linux-headers-"$1"_*.deb 2>/dev/null | head -n 1 || true)
-    DEB_DBG=$(ls -t "$WORK"/linux-image-"$1"-dbg_*.deb 2>/dev/null | head -n 1 || true)
-}
-
 SKIP_BUILD=false
-find_debs "$EXPECT_REL"
-if [ -n "$DEB_IMAGE" ] && [ -n "$DEB_HEADERS" ]; then
+if [ "$PREBUILT" = true ]; then
     info "Fertige Kernel-Pakete für $EXPECT_REL gefunden." "Found finished kernel packages for $EXPECT_REL."
-    if ask_yn "$(L "Build überspringen und nur installieren & signieren?" "Skip build and only install & sign?")" y; then
+    if [ "$INSTALL_ONLY" = true ] || ask_yn "$(L "Build überspringen und nur installieren & signieren?" "Skip build and only install & sign?")" y; then
         SKIP_BUILD=true
     fi
+elif [ "$INSTALL_ONLY" = true ]; then
+    die "--install-only: keine fertigen Pakete für $EXPECT_REL in $WORK gefunden." \
+        "--install-only: no finished packages for $EXPECT_REL found in $WORK."
 fi
 
 KREL="$EXPECT_REL"
 BUILD_SECONDS=0
+
+# Lädt die Quellen und prüft sie. Liegen sie aus einem früheren Lauf (etwa vor dem
+# Sicherheits-Neustart) bereits geprüft vor, wird kein Netzwerk gebraucht.
+download_source() {
+    local want="" got
+    if [ -f "$WORK/$TARBALL" ] && [ "$PF_VERSION" = "$KERNEL_VERSION" ] && [ "$PF_URL" = "$DL_URL" ]; then
+        if [ -z "$PF_SHA" ] || [ "$(sha256sum "$WORK/$TARBALL" | cut -d' ' -f1)" = "$PF_SHA" ]; then
+            ok "$TARBALL liegt bereits vor und ist geprüft." "$TARBALL is already present and verified."
+            return 0
+        fi
+    fi
+    rm -f -- "${WORK:?}/.prefetch"
+    wget -c -q --show-progress -P "$WORK" "$DL_URL"
+
+    if [[ $DL_URL == https://cdn.kernel.org/* ]]; then
+        want=$(curl -fsSL --max-time 30 "${DL_URL%/*}/sha256sums.asc" 2>/dev/null | awk -v f="$TARBALL" '$2 == f { print $1 }' || true)
+        if [ -n "$want" ]; then
+            got=$(sha256sum "$WORK/$TARBALL" | cut -d' ' -f1)
+            if [ "$want" != "$got" ]; then
+                rm -f -- "${WORK:?}/${TARBALL:?}"
+                die "Prüfsumme von $TARBALL stimmt nicht! Datei gelöscht - bitte erneut starten." \
+                    "Checksum mismatch for $TARBALL! File deleted - please run again."
+            fi
+            ok "SHA256-Prüfsumme stimmt." "SHA256 checksum verified."
+        else
+            info "Keine Prüfsumme für $TARBALL gefunden - überspringe Prüfung." "No checksum found for $TARBALL - skipping verification."
+        fi
+    fi
+    printf 'VERSION=%s\nURL=%s\nSHA256=%s\n' "$KERNEL_VERSION" "$DL_URL" "$want" > "$WORK/.prefetch"
+    PF_VERSION="$KERNEL_VERSION"; PF_URL="$DL_URL"; PF_SHA="$want"
+}
 
 if [ "$SKIP_BUILD" = false ]; then
     info "Installiere Abhängigkeiten..." "Installing dependencies..."
@@ -1262,34 +1612,21 @@ if [ "$SKIP_BUILD" = false ]; then
         command -v "$t" >/dev/null 2>&1 || die "Fehler: Benötigtes Werkzeug fehlt: $t" "Error: required tool missing: $t"
     done
 
-    FREE_GB=$(df -BG --output=avail "$WORK" | tail -n 1 | tr -dc '0-9')
-    if [ "${FREE_GB:-0}" -lt 45 ]; then
-        info "Nur ${FREE_GB} GB frei in $WORK - ein Build mit Debug-Infos braucht bis zu 45 GB." \
-             "Only ${FREE_GB} GB free in $WORK - a build with debug info needs up to 45 GB."
-        ask_yn "$(L "Trotzdem fortfahren?" "Continue anyway?")" y || exit 1
-    fi
-
     # --- Download ---
     stage 2 "Kernel-Quellen herunterladen" "Download kernel sources"
     # Alles außer dem passenden Tarball stammt aus früheren Läufen
-    find "$WORK" -mindepth 1 -maxdepth 1 ! -name "$WORK_MARKER" ! -name "$TARBALL" -exec rm -rf {} +
-    wget -c -q --show-progress -P "$WORK" "$DL_URL"
+    find "$WORK" -mindepth 1 -maxdepth 1 ! -name "$WORK_MARKER" ! -name "$TARBALL" ! -name .prefetch -exec rm -rf {} +
+    download_source
+fi
 
-    if [[ $DL_URL == https://cdn.kernel.org/* ]]; then
-        WANT_SUM=$(curl -fsSL --max-time 30 "${DL_URL%/*}/sha256sums.asc" 2>/dev/null | awk -v f="$TARBALL" '$2 == f { print $1 }' || true)
-        if [ -n "$WANT_SUM" ]; then
-            GOT_SUM=$(sha256sum "$WORK/$TARBALL" | cut -d' ' -f1)
-            if [ "$WANT_SUM" != "$GOT_SUM" ]; then
-                rm -f "$WORK/$TARBALL"
-                die "Prüfsumme von $TARBALL stimmt nicht! Datei gelöscht - bitte erneut starten." \
-                    "Checksum mismatch for $TARBALL! File deleted - please run again."
-            fi
-            ok "SHA256-Prüfsumme stimmt." "SHA256 checksum verified."
-        else
-            info "Keine Prüfsumme für $TARBALL gefunden - überspringe Prüfung." "No checksum found for $TARBALL - skipping verification."
-        fi
-    fi
+# Alles, was Internet braucht, ist jetzt erledigt - erst hier neu starten.
+if [ "$NEED_REBOOT" = true ]; then
+    prefetch_libc_dev
+    handle_one_time_reboot
+    exit 0
+fi
 
+if [ "$SKIP_BUILD" = false ]; then
     info "Entpacke $TARBALL..." "Extracting $TARBALL..."
     tar -xf "$WORK/$TARBALL" -C "$WORK"
     SRC_DIR="$WORK/linux-${KERNEL_VERSION}"
@@ -1299,11 +1636,7 @@ if [ "$SKIP_BUILD" = false ]; then
     # --- Konfiguration ---
     stage 3 "Kernel konfigurieren" "Configure kernel"
     # Basis ist immer die Konfiguration des Distributions-Kernels
-    BASE_CONFIG=""
-    STOCK=$(newest_stock_kernel)
-    if [ -n "$STOCK" ] && [ -f "/boot/config-$STOCK" ]; then BASE_CONFIG="/boot/config-$STOCK"
-    elif [ -f "/boot/config-$(uname -r)" ]; then BASE_CONFIG="/boot/config-$(uname -r)"
-    fi
+    BASE_CONFIG=$(base_config_path)
     if [ -n "$BASE_CONFIG" ]; then
         say "Basis-Konfiguration: $BASE_CONFIG" "Base configuration: $BASE_CONFIG"
         cp "$BASE_CONFIG" .config
@@ -1400,7 +1733,7 @@ stage 7 "Aufräumen" "Clean up"
 ensure_boot_default "$KREL"
 if [ "$KEEP_SOURCE" = false ]; then
     find "$WORK" -mindepth 1 -maxdepth 1 -type d -name 'linux-*' -exec rm -rf {} +
-    rm -f "$WORK"/linux-*.tar.* "$WORK"/linux-libc-dev_*.deb "$WORK"/linux-upstream_*
+    rm -f "${WORK:?}"/linux-*.tar.* "${WORK:?}"/linux-libc-dev_*.deb "${WORK:?}"/linux-upstream_* "${WORK:?}/.prefetch"
     if [ "$WITH_DBG" = false ]; then rm -f "$WORK"/linux-image-*-dbg_*.deb; fi
     ok "Quellbaum entfernt. Pakete liegen in $WORK." "Source tree removed. Packages are in $WORK."
 fi

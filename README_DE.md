@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.4)</h1>
+<h1 align="center">Kernel Upgrade (v4.5)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -24,9 +24,15 @@ Ein vollautomatisches Bash-Skript mit grafischer Oberfläche zum Kompilieren, In
 
 - **🔄 Intelligente Versionsprüfung:** Erkennt, ob der Ziel-Kernel bereits läuft oder installiert ist, und schlägt Alternativen vor. Bereits gebaute Pakete werden wiederverwendet statt neu kompiliert.
 
-- **🧹 Saubere Bereinigung (`--purge-custom`, `--cleanup`):** Eigene Kernel werden zuverlässig am Paket-Ursprung erkannt, nicht am Namen. Entfernt werden Pakete, Module, Header, Debug-Symbole, verwaiste Verzeichnisse und alte Build-Reste. Distributions-Kernel werden nie angefasst.
+- **🧹 Saubere Bereinigung (`--purge-custom`, `--cleanup`):** Eigene Kernel werden zuverlässig am Paket-Ursprung erkannt, nicht am Namen. Entfernt werden Pakete, Module, Header, Debug-Symbole, verwaiste Verzeichnisse und alte Build-Reste. Dazu kommen Header, Tools und Konfigurationsreste von Distributions-Kerneln, die nicht mehr installiert sind (Update-Manager markieren sie als manuell installiert, deshalb behält `apt autoremove` sie). Das gilt bei jeder Bereinigung, ist standardmäßig an und lässt sich mit `--no-purge-orphans` oder in der GUI abschalten. Installierte Distributions-Kernel werden nie angefasst.
 
-- **🔁 Sicherheits-Neustart:** Läuft ein Custom-Kernel, startet das System einmalig per `grub-reboot` in den Distributions-Kernel, bereinigt und setzt den Build nach dem Login automatisch fort (im Terminal oder in der GUI). Ein Abbruch im Countdown nimmt alles wieder zurück. Mit `--no-reboot` lässt sich der Neustart überspringen.
+- **🔁 Sicherheits-Neustart:** Läuft ein Custom-Kernel, startet das System einmalig per `grub-reboot` in den Distributions-Kernel, bereinigt und setzt den Build nach dem Login automatisch fort (im Terminal oder in der GUI). Alles, was Internet braucht (Versionsabfrage, Kernel-Download mit Prüfsumme, Abhängigkeiten), wird **vor** dem Neustart erledigt – der Bau läuft danach sofort weiter, auch wenn das WLAN noch verbindet. Ein Abbruch im Countdown nimmt alles wieder zurück. Mit `--no-reboot` lässt sich der Neustart überspringen.
+
+- **💾 Speicherbedarf:** Bevor etwas heruntergeladen wird, zeigen Skript und GUI, wie viel Platz Download & Bau, Installation und `/boot` ungefähr brauchen und wie viel frei ist; Bereiche auf demselben Laufwerk werden zusammengezählt. Reicht der Platz nicht, hält das Skript an und fragt nach.
+
+- **📁 Wählbarer Bauordner:** Gebaut wird, wo Platz ist (`--build-dir` oder in der GUI). Ein nicht leerer Ordner wird nie geleert; der Bau nutzt dann einen eigenen Unterordner `kernel_upgrade_build`.
+
+- **⚙️ Gespeicherte Einstellungen:** Die GUI merkt sich deine Auswahl (Bauordner, Jobs, Bereinigung, Debug-Paket …) in `~/.config/kernel_upgrade/kernel_upgrade.conf`. Das Skript liest dieselbe Datei, Kommandozeilen-Optionen haben Vorrang.
 
 - **Autosign-Integration:** Installiert einen Post-Install-Hook, der zukünftige Kernel automatisch signiert.
 
@@ -55,10 +61,16 @@ Das war's: Skript und GUI sind nach `~/.scripts` installiert. Öffne ein neues T
 Bauen
 --kernelversion VER     Version erzwingen (z. B. 6.12.1) oder Kanal: stable | longterm | mainline
 --jobs N                Anzahl paralleler Build-Jobs (Standard: alle Kerne)
+--build-dir DIR         Bauordner (Standard: ~/Downloads/kernel_upgrade_build)
 --no-reboot             Kein Sicherheits-Neustart; baut im laufenden Custom-Kernel
 --purge-custom          Löscht alte Custom-Kernel samt Resten
+--purge-orphans         Bei Bereinigungen zusätzlich verwaiste Pakete alter
+                        Distributions-Kernel entfernen (Standard: an)
+--no-purge-orphans      Verwaiste Pakete nicht entfernen
 --with-dbg              Installiert zusätzlich das (große) Debug-Paket
 --keep-source           Quellbaum nach erfolgreichem Build behalten
+--install-only          Vorhandene fertige Pakete nur installieren, nicht bauen
+--ignore-space          Trotz zu wenig Speicherplatz (laut Schätzung) fortfahren
 -y, --yes               Alle Rückfragen mit dem Standard beantworten
 --no-autosign           Autosign-Hook nicht installieren
 --dry-run               Zeigt nur, was passieren würde
@@ -77,6 +89,19 @@ Verwalten
 
 Umgebungsvariablen: `KU_BUILD_DIR` (Build-Verzeichnis), `KU_LOCALVERSION` (Suffix, Standard `-waydroid`), `KU_NO_UPDATE=1`, `KU_NET_WAIT` (Wartezeit auf das Netzwerk in Sekunden, Standard 60).
 
+**Einstellungsdatei** `~/.config/kernel_upgrade/kernel_upgrade.conf` (schreibt die GUI, liest das Skript; Kommandozeilen-Optionen haben Vorrang):
+
+```
+BUILD_DIR=/mnt/data/kernel
+JOBS=0              # 0 = alle Kerne
+WITH_DBG=false
+KEEP_SOURCE=false
+PURGE_CUSTOM=false
+PURGE_ORPHANS=true
+AUTOSIGN=true
+SAFETY_REBOOT=true
+```
+
 ## 🔐 Secure Boot Hinweis
 
 Beim ersten Durchlauf erzeugt das Skript auf Wunsch neue MOK-Schlüssel und fragt nach einem Einmal-Passwort.
@@ -91,7 +116,8 @@ Der neue Kernel kann nun sicher gebootet werden.
 | Pfad | Zweck |
 | --- | --- |
 | `~/.scripts/` | Installationsort von `kernel_upgrade` und `kernel_upgrade_gui` |
-| `~/Downloads/kernel_upgrade_build/` | Build-Verzeichnis: Quellen, Build-Log und fertige `.deb`-Pakete |
+| `~/Downloads/kernel_upgrade_build/` | Standard-Bauordner: Quellen, Build-Log und fertige `.deb`-Pakete |
+| `~/.config/kernel_upgrade/kernel_upgrade.conf` | Gespeicherte Einstellungen von GUI und Skript |
 | `~/.mok_keys/` | Deine privaten UEFI-Schlüssel (PEM und DER) |
 | `/var/lib/shim-signed/mok/` | System-Pfad der Schlüssel für `sbsign`, `dkms` und `kmodsign` |
 | `/etc/kernel/postinst.d/sign_kernel_images` | Autosign-Hook |
