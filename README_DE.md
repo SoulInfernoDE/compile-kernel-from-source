@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
-[🇺🇸 Switch to English version](README.md)
+<p align="center"><a href="README.md">🇺🇸 Switch to English version</a></p>
 
 Ein vollautomatisches Bash-Skript mit grafischer Oberfläche zum Kompilieren, Installieren und Signieren eines aktuellen Mainline-Linux-Kernels. Es integriert die für Waydroid nötigen Kernel-Features, entfernt alte Kernel-Reste und kümmert sich um die UEFI-Secure-Boot-Signierung.
 

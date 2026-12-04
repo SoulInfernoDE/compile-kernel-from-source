@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
-[🇩🇪 Wechseln zur deutschen Version](README_DE.md)
+<p align="center"><a href="README_DE.md">🇩🇪 Wechseln zur deutschen Version</a></p>
 
 A fully automated bash script with a graphical front end to compile, install, and sign current mainline Linux kernels. It integrates the kernel features Waydroid needs, cleans up old kernel remnants, and takes care of UEFI Secure Boot signing.
 
