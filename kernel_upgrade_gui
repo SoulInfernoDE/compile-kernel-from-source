@@ -721,10 +721,18 @@ class MainWindow(Adw.ApplicationWindow):
     # ------------------------------------------------------------ data flow
     def refresh(self):
         try:
-            out = subprocess.run([self.script, "--status-json"], capture_output=True, text=True, timeout=30).stdout
-            self.status = json.loads(out)
-        except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            self.toast(T(f"Status konnte nicht gelesen werden: {exc}", f"Could not read status: {exc}"))
+            proc = subprocess.run([self.script, "--status-json"], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError) as exc:
+            self._status_failed(str(exc))
+            return
+        try:
+            self.status = json.loads(proc.stdout)
+        except ValueError:
+            # Report what the script said, not the JSON parser's complaint
+            lines = [re.sub(r"\x1b\[[0-9;]*m", "", l).strip() for l in proc.stderr.splitlines()]
+            lines = [l for l in lines if l]
+            self._status_failed(lines[-1] if lines else T(f"keine Ausgabe (Code {proc.returncode})",
+                                                          f"no output (code {proc.returncode})"))
             return
         st = self.status
 
@@ -769,6 +777,12 @@ class MainWindow(Adw.ApplicationWindow):
         self._update_banner()
 
     # ------------------------------------------------------------- settings
+    def _status_failed(self, reason):
+        self.toast(T(f"Status konnte nicht gelesen werden: {reason}", f"Could not read status: {reason}"))
+        # The running kernel is known even without the script
+        if not self.status:
+            self.hero_kernel.set_label(os.uname().release)
+
     def _apply_settings(self):
         """Put the saved settings into the option rows."""
         st = self.settings
@@ -1023,7 +1037,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _update_hero(self):
         st = self.status
-        self.hero_kernel.set_label(st.get("running", "?"))
+        self.hero_kernel.set_label(st.get("running") or os.uname().release)
         child = self.hero_chips.get_first_child()
         while child:
             self.hero_chips.remove(child)

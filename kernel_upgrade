@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.5.2-stable"
+SCRIPT_VERSION="v4.5.3-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -698,7 +698,9 @@ collect_stale_stock_packages() {
     local status pkg src abi v
     local -A keep=()
     STALE_PKGS=()
-    keep[$(kernel_abi "$(uname -r)")]=1
+    # Self-built kernels ("7.3.7-waydroid") have no distribution ABI: empty key
+    abi=$(kernel_abi "$(uname -r)")
+    [ -z "$abi" ] || keep[$abi]=1
     while IFS= read -r v; do
         abi=$(kernel_abi "$v")
         [ -z "$abi" ] || keep[$abi]=1
@@ -1242,7 +1244,7 @@ existing_parent() { # nächstes existierendes Verzeichnis eines (noch nicht ange
     while [ ! -d "$d" ] && [ "$d" != / ]; do d=$(dirname "$d"); done
     printf '%s' "$d"
 }
-fs_of() { df --output=target "$(existing_parent "$1")" 2>/dev/null | tail -n 1; }
+fs_of() { local fs; fs=$(df --output=target "$(existing_parent "$1")" 2>/dev/null | tail -n 1 || true); printf '%s' "${fs:-/}"; }
 free_mb_of() { df -BM --output=avail "$(existing_parent "$1")" 2>/dev/null | tail -n 1 | tr -dc '0-9'; }
 deb_installed_mb() { # Summe der Installed-Size mehrerer .deb in MB
     local kb=0 d

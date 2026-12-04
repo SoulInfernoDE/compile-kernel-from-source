@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.5.2)</h1>
+<h1 align="center">Kernel Upgrade (v4.5.3)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
