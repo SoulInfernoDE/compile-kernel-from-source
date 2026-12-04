@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.5)</h1>
+<h1 align="center">Kernel Upgrade (v4.5.1)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -12,7 +12,7 @@ A fully automated bash script with a graphical front end to compile, install, an
 
 - **🖥️ Graphical interface (`kernel_upgrade_gui`):** GTK4/libadwaita app with version selection from kernel.org, system status (Secure Boot, MOK, autosign), kernel management and a live log with progress. Password prompts (sudo, MOK) appear right inside the app.
 
-- **🌐 OTA Auto-Updater:** Checks the GitHub repository on every start. A newer version is downloaded, validated, swapped in atomically, and your command resumes instantly. It never downgrades to an older version.
+- **🌐 OTA Auto-Updater:** Checks the GitHub repository on every start. Script, GUI and icon are updated together: everything is downloaded and validated first, then swapped in atomically, and your command resumes instantly. It never downgrades to an older version. The GUI shows an available update in its header bar and a banner, installs it with one click and offers to restart itself.
 
 - **📦 Global Integration (`--install-system`):** Installs script and GUI to `~/.scripts`, configures your `~/.bashrc` PATH, adds an application menu entry with icon, and activates tab completion.
 
@@ -83,7 +83,8 @@ Manage
 --installautosign       Install/update the autosign hook
 --uninstallautosign     Remove the autosign hook and optionally the keys
 --install-system        Install script, GUI and icon
---update / --no-update  Only check for an update / skip the update check
+--update / --no-update  Update script and GUI now / skip the update check
+--update-check          Only report whether an update exists (JSON)
 --version, -h, --help   Show version or help
 ```
 

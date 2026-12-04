@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.5)</h1>
+<h1 align="center">Kernel Upgrade (v4.5.1)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -12,7 +12,7 @@ Ein vollautomatisches Bash-Skript mit grafischer Oberfläche zum Kompilieren, In
 
 - **🖥️ Grafische Oberfläche (`kernel_upgrade_gui`):** GTK4/libadwaita-App mit Versionsauswahl von kernel.org, Systemstatus (Secure Boot, MOK, Autosign), Kernel-Verwaltung und Live-Protokoll samt Fortschritt. Passwortabfragen (sudo, MOK) erscheinen direkt in der App.
 
-- **🌐 OTA Auto-Updater:** Prüft bei jedem Start das GitHub-Repository. Eine neuere Version wird heruntergeladen, auf Gültigkeit geprüft, atomar ausgetauscht und dein Befehl ohne Unterbrechung fortgesetzt. Es wird nie auf eine ältere Version zurückgestuft.
+- **🌐 OTA Auto-Updater:** Prüft bei jedem Start das GitHub-Repository. Skript, GUI und Icon werden gemeinsam aktualisiert: Alles wird erst heruntergeladen und geprüft, dann atomar ausgetauscht, und dein Befehl läuft ohne Unterbrechung weiter. Es wird nie auf eine ältere Version zurückgestuft. Die GUI zeigt ein verfügbares Update in der Kopfleiste und als Banner an, installiert es mit einem Klick und bietet danach ihren Neustart an.
 
 - **📦 Systemweite Integration (`--install-system`):** Installiert Skript und GUI nach `~/.scripts`, trägt den Pfad in `~/.bashrc` ein, legt einen Eintrag im Anwendungsmenü samt Icon an und aktiviert die Tab-Vervollständigung.
 
@@ -83,7 +83,8 @@ Verwalten
 --installautosign       Installiert/aktualisiert den Autosign-Hook
 --uninstallautosign     Entfernt den Autosign-Hook und optional die Schlüssel
 --install-system        Installiert Skript, GUI und Icon
---update / --no-update  Nur nach Update suchen / Update-Prüfung überspringen
+--update / --no-update  Skript und GUI jetzt aktualisieren / Update-Prüfung überspringen
+--update-check          Nur melden, ob ein Update vorliegt (JSON)
 --version, -h, --help   Version bzw. Hilfe anzeigen
 ```
 

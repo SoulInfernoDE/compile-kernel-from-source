@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.5-stable"
+SCRIPT_VERSION="v4.5.1-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -88,7 +88,8 @@ Verwalten:
   --installautosign        Installiert/aktualisiert den Autosign-Hook.
   --uninstallautosign      Entfernt den Autosign-Hook.
   --install-system         Installiert Skript, GUI und Icon nach ~/.scripts.
-  --update                 Nur nach einer neuen Skript-Version suchen.
+  --update                 Skript und GUI auf die neueste Version aktualisieren.
+  --update-check           Nur prüfen, ob ein Update vorliegt (JSON, für die GUI).
   --no-update              Update-Prüfung für diesen Lauf überspringen.
   --status-json            Systemstatus als JSON (für die GUI).
   --version                Zeigt die Skript-Version an.
@@ -130,7 +131,8 @@ Manage:
   --installautosign        Install/update the autosign hook.
   --uninstallautosign      Remove the autosign hook.
   --install-system         Install script, GUI and icon to ~/.scripts.
-  --update                 Only check for a new script version.
+  --update                 Update script and GUI to the latest version.
+  --update-check           Only check whether an update exists (JSON, for the GUI).
   --no-update              Skip the update check for this run.
   --status-json            System status as JSON (used by the GUI).
   --version                Show script version.
@@ -208,6 +210,7 @@ while [[ $# -gt 0 ]]; do
     --list) MODE="list"; shift ;;
     --cleanup) MODE="cleanup"; shift ;;
     --update) MODE="update"; shift ;;
+    --update-check) MODE="updatecheck"; shift ;;
     --autostart-resume) MODE="autostart"; shift ;;
     --remove) need_arg "$1" "${2:-}"; MODE="remove"; REMOVE_VERSION="$2"; shift 2 ;;
     --purge-custom) PURGE_CUSTOM=true; shift ;;
@@ -336,67 +339,128 @@ ver_gt() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail
 
 valid_release() { [[ $1 =~ ^[0-9]+\.[0-9]+[A-Za-z0-9.+~_-]*$ ]]; }
 
-# --- ATOMARE AUTO-UPDATE FUNKTION ---
-update_companion() { # $1 = Pfad im Repo, $2 = Zieldatei (nur wenn bereits installiert)
-    local tmp
-    [ -f "$2" ] && [ -w "$2" ] || return 0
-    tmp=$(mktemp "$(dirname "$2")/.ku_update.XXXXXX") || return 0
-    if curl -fsSL --max-time 10 "$REPO_RAW/$1" -o "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
-        chmod --reference="$2" "$tmp" 2>/dev/null || true
-        mv -f "$tmp" "$2"
-    else
-        rm -f "$tmp"
-    fi
+# --- ATOMIC SELF-UPDATE (script, GUI and icon together) ---
+
+# Where an update may write; prints a reason and fails when it may not.
+update_blocker() {
+    if ! command -v curl >/dev/null 2>&1; then echo nocurl; return 0; fi
+    if [ -e "$SELF_DIR/.git" ]; then echo git; return 0; fi
+    if [ ! -w "$SELF" ] || [ ! -w "$SELF_DIR" ]; then echo readonly; return 0; fi
+    return 1
 }
 
-check_for_updates() { # $1 = "verbose" für --update
-    local verbose="${1:-}" tmp remote
-    if [ -n "${KU_UPDATED:-}" ]; then return 0; fi
-    if ! command -v curl >/dev/null 2>&1; then
-        [ -z "$verbose" ] || err "curl fehlt - Update-Prüfung nicht möglich." "curl is missing - cannot check for updates."
-        return 0
-    fi
-    if [ -e "$SELF_DIR/.git" ]; then
-        [ -z "$verbose" ] || info "Git-Checkout erkannt - Updates bitte per 'git pull'." "Git checkout detected - please update via 'git pull'."
-        return 0
-    fi
-    if [ ! -w "$SELF" ] || [ ! -w "$SELF_DIR" ]; then
-        [ -z "$verbose" ] || err "Keine Schreibrechte auf $SELF." "No write permission for $SELF."
-        return 0
-    fi
+# Version line of the script published in the repository (empty when offline).
+remote_version() {
+    curl -fsSL --max-time "${1:-5}" "$UPDATE_URL" 2>/dev/null | grep -m 1 '^SCRIPT_VERSION=' | cut -d'"' -f2 || true
+}
 
-    # Temp-Datei im selben Verzeichnis, damit das mv wirklich atomar ist
-    tmp=$(mktemp "$SELF_DIR/.kernel_upgrade.XXXXXX") || return 0
-    if ! curl -fsSL --max-time 5 "$UPDATE_URL" -o "$tmp" 2>/dev/null; then
-        rm -f "$tmp"
+# The GUI is part of an installation when it already sits next to the script
+# or the script is the system-wide copy in ~/.scripts.
+gui_wanted() { [ -f "$SELF_DIR/$GUI_NAME" ] || [ "$SELF_DIR" = "$HOME/.scripts" ]; }
+
+write_desktop_entry() { # $1 = path of the GUI executable
+    mkdir -p "$(dirname "$DESKTOP_FILE")"
+    cat > "$DESKTOP_FILE" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Kernel Upgrade
+GenericName=Kernel Builder
+GenericName[de]=Kernel-Baukasten
+Comment=Compile, install and sign mainline Linux kernels
+Comment[de]=Mainline-Kernel kompilieren, installieren und signieren
+Exec="$1"
+Icon=$ICON_NAME
+Terminal=false
+Categories=System;
+Keywords=kernel;linux;waydroid;secureboot;
+StartupWMClass=io.github.soulinfernode.KernelUpgrade
+EOF
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$(dirname "$DESKTOP_FILE")" 2>/dev/null || true
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "${ICON_DIR%/scalable/apps}" 2>/dev/null || true
+}
+
+print_update_check_json() {
+    local blocker remote="" available=false
+    blocker=$(update_blocker || true)
+    if [ "$blocker" != nocurl ]; then remote=$(remote_version 8); fi
+    if [ -n "$remote" ] && ver_gt "$(ver_num "$remote")" "$(ver_num "$SCRIPT_VERSION")"; then available=true; fi
+    printf '{"current":"%s","latest":"%s","available":%s,"updatable":%s,"blocker":"%s"}\n' \
+        "$SCRIPT_VERSION" "$remote" "$available" "$([ -z "$blocker" ] && echo true || echo false)" "$blocker"
+}
+
+check_for_updates() { # $1 = "verbose" for --update
+    local verbose="${1:-}" blocker stage remote gui_target="" icon_target="" fresh_gui=false
+    if [ -n "${KU_UPDATED:-}" ]; then return 0; fi
+    blocker=$(update_blocker || true)
+    case "$blocker" in
+        nocurl) [ -z "$verbose" ] || err "curl fehlt - Update-Prüfung nicht möglich." "curl is missing - cannot check for updates."; return 0 ;;
+        git) [ -z "$verbose" ] || info "Git-Checkout erkannt - Updates bitte per 'git pull'." "Git checkout detected - please update via 'git pull'."; return 0 ;;
+        readonly) [ -z "$verbose" ] || err "Keine Schreibrechte auf $SELF." "No write permission for $SELF."; return 0 ;;
+    esac
+
+    # Everything is downloaded and checked in a staging folder next to the
+    # script first; only a complete, valid set replaces the installed files.
+    stage=$(mktemp -d "$SELF_DIR/.kernel_upgrade_update.XXXXXX") || return 0
+    if ! curl -fsSL --max-time 10 "$UPDATE_URL" -o "$stage/script" 2>/dev/null; then
+        rm -rf "$stage"
         [ -z "$verbose" ] || err "Update-Server nicht erreichbar: $UPDATE_URL" "Update server unreachable: $UPDATE_URL"
         return 0
     fi
-
-    remote=$(grep -m 1 '^SCRIPT_VERSION=' "$tmp" | cut -d'"' -f2 || true)
+    remote=$(grep -m 1 '^SCRIPT_VERSION=' "$stage/script" | cut -d'"' -f2 || true)
     if [ -z "$remote" ] || ! ver_gt "$(ver_num "$remote")" "$(ver_num "$SCRIPT_VERSION")"; then
-        rm -f "$tmp"
-        [ -z "$verbose" ] || ok "Skript ist aktuell ($SCRIPT_VERSION)." "Script is up to date ($SCRIPT_VERSION)."
+        rm -rf "$stage"
+        [ -z "$verbose" ] || ok "Skript und GUI sind aktuell ($SCRIPT_VERSION)." "Script and GUI are up to date ($SCRIPT_VERSION)."
         return 0
     fi
-
     info "Update gefunden: $remote (Aktuell: $SCRIPT_VERSION)" "Update found: $remote (current: $SCRIPT_VERSION)"
-    if ! head -n 1 "$tmp" | grep -q '^#!.*bash' || ! bash -n "$tmp" 2>/dev/null; then
-        rm -f "$tmp"
-        err "Heruntergeladene Datei ist ungültig. Fahre mit der aktuellen Version fort..." "Downloaded file is invalid. Continuing with the current version..."
-        return 0
+
+    update_failed() {
+        rm -rf "$stage"
+        err "Update abgebrochen: $1 Fahre mit der aktuellen Version fort..." "Update aborted: $2 Continuing with the current version..."
+    }
+    if ! head -n 1 "$stage/script" | grep -q '^#!.*bash' || ! bash -n "$stage/script" 2>/dev/null; then
+        update_failed "Das Skript ist ungültig." "The script is invalid."; return 0
+    fi
+    if gui_wanted; then
+        gui_target="$SELF_DIR/$GUI_NAME"
+        [ -f "$gui_target" ] || fresh_gui=true
+        if ! curl -fsSL --max-time 15 "$REPO_RAW/$GUI_NAME" -o "$stage/gui" 2>/dev/null \
+           || ! head -n 1 "$stage/gui" | grep -q '^#!.*python' \
+           || ! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$stage/gui" 2>/dev/null; then
+            update_failed "Die GUI konnte nicht geladen oder geprüft werden." "The GUI could not be downloaded or verified."; return 0
+        fi
+        icon_target="$ICON_DIR/$ICON_NAME.svg"
+        if curl -fsSL --max-time 10 "$REPO_RAW/assets/$ICON_NAME.svg" -o "$stage/icon" 2>/dev/null \
+           && grep -q '<svg' "$stage/icon"; then
+            mkdir -p "$ICON_DIR"
+        else
+            icon_target=""   # an icon is optional; keep the old one
+        fi
     fi
 
-    chmod --reference="$SELF" "$tmp" 2>/dev/null || chmod 755 "$tmp"
-    mv -f "$tmp" "$SELF"
-    update_companion "$GUI_NAME" "$SELF_DIR/$GUI_NAME"
-    update_companion "assets/$ICON_NAME.svg" "$ICON_DIR/$ICON_NAME.svg"
-    ok "Update erfolgreich! Skript startet neu..." "Update successful! Restarting script..."
+    # Swap in: icon and GUI first, the running script last.
+    if [ -n "$icon_target" ]; then install -m 644 "$stage/icon" "$icon_target.new" && mv -f "$icon_target.new" "$icon_target"; fi
+    if [ -n "$gui_target" ]; then
+        chmod 755 "$stage/gui"
+        mv -f "$stage/gui" "$gui_target"
+        if [ "$fresh_gui" = true ] || [ ! -f "$DESKTOP_FILE" ]; then write_desktop_entry "$gui_target"; fi
+    fi
+    chmod --reference="$SELF" "$stage/script" 2>/dev/null || chmod 755 "$stage/script"
+    mv -f "$stage/script" "$SELF"
+    rm -rf "$stage"
+    if [ -n "$gui_target" ]; then
+        ok "Update auf $remote erfolgreich (Skript und GUI)!" "Updated to $remote (script and GUI)!"
+    else
+        ok "Update auf $remote erfolgreich!" "Updated to $remote!"
+    fi
+    marker "updated $remote"
+    if [ "$MODE" = update ]; then exit 0; fi   # nothing else to run
     KU_UPDATED=1 exec "$SELF" ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
 }
 
 case "$MODE" in
     status|autostart) ;;
+    updatecheck) print_update_check_json; exit 0 ;;
     update) check_for_updates verbose; exit 0 ;;
     *)
         if [ "$NO_UPDATE" = false ] && [ "${KU_NO_UPDATE:-0}" != 1 ] && [ "$RESUMED_FROM_REBOOT" = false ]; then
@@ -1044,7 +1108,7 @@ _kernel_upgrade_completions() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-h --help --version --kernelversion --jobs --no-reboot --build-dir --install-only --ignore-space --purge-custom --purge-orphans --no-purge-orphans --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --signonly --installautosign --uninstallautosign --install-system --update --no-update"
+    opts="-h --help --version --kernelversion --jobs --no-reboot --build-dir --install-only --ignore-space --purge-custom --purge-orphans --no-purge-orphans --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --signonly --installautosign --uninstallautosign --install-system --update --update-check --no-update"
 
     case "$prev" in
         --kernelversion) COMPREPLY=( $(compgen -W "stable longterm mainline" -- "$cur") ); return 0 ;;
@@ -1094,24 +1158,7 @@ install_systemwide() {
 
     if install_file "$GUI_NAME" "$script_dir/$GUI_NAME" 755; then
         install_file "assets/$ICON_NAME.svg" "$ICON_DIR/$ICON_NAME.svg" 644 || true
-        mkdir -p "$(dirname "$DESKTOP_FILE")"
-        cat > "$DESKTOP_FILE" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Kernel Upgrade
-GenericName=Kernel Builder
-GenericName[de]=Kernel-Baukasten
-Comment=Compile, install and sign mainline Linux kernels
-Comment[de]=Mainline-Kernel kompilieren, installieren und signieren
-Exec="$script_dir/$GUI_NAME"
-Icon=$ICON_NAME
-Terminal=false
-Categories=System;
-Keywords=kernel;linux;waydroid;secureboot;
-StartupWMClass=io.github.soulinfernode.KernelUpgrade
-EOF
-        command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$(dirname "$DESKTOP_FILE")" 2>/dev/null || true
-        command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "${ICON_DIR%/scalable/apps}" 2>/dev/null || true
+        write_desktop_entry "$script_dir/$GUI_NAME"
 
         for p in "${gui_deps[@]}"; do
             [[ "$(dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null || true)" == ii* ]] || missing+=("$p")

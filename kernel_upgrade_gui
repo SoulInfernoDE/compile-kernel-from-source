@@ -38,6 +38,22 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 RELEASES_URL = "https://www.kernel.org/releases.json"
 PROJECT_URL = "https://github.com/SoulInfernoDE/compile-kernel-from-source"
 NET_WAIT = 60  # seconds to wait for the network before giving up
+GUI_FILE = os.path.realpath(__file__)
+UPDATE_RECHECK = 6 * 3600  # seconds between background update checks
+
+
+def short_version(version):
+    """v4.5.1-stable -> 4.5.1"""
+    return (version or "").lstrip("v").split("-")[0]
+
+
+def file_stamp(path):
+    """Size and mtime, to notice when an update replaced the file."""
+    try:
+        st = os.stat(path)
+        return (st.st_size, st.st_mtime_ns)
+    except OSError:
+        return None
 
 # Settings file shared with the script (plain KEY=value lines, never sourced).
 CONFIG_FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
@@ -363,6 +379,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.settings = load_settings()
         self._applying = False  # true while rows are changed by code, not by the user
         self.runner = Runner(self._on_output, self._on_exit, self._on_echo)
+        self.update_info = {}
+        self._gui_stamp = file_stamp(GUI_FILE)
+        self._restart_offered = False
 
         self.toasts = Adw.ToastOverlay()
         self.set_content(self.toasts)
@@ -379,6 +398,12 @@ class MainWindow(Adw.ApplicationWindow):
         header.pack_start(self.spinner)
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=self._build_menu(),
                                        tooltip_text=T("Menü", "Menu")))
+        self.update_button = Gtk.Button(visible=False)
+        self.update_button.add_css_class("suggested-action")
+        self.update_button.set_child(Adw.ButtonContent(icon_name="software-update-available-symbolic"))
+        self.update_button.connect("clicked", lambda *_: self._start_self_update())
+        self.busy_widgets.append(self.update_button)
+        header.pack_end(self.update_button)
         toolbar.add_top_bar(header)
 
         self.banner = Adw.Banner(revealed=False)
@@ -397,6 +422,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.connect("close-request", self._on_close_request)
         self.refresh()
         self._fetch_releases()
+        self._check_for_update()
+        GLib.timeout_add_seconds(UPDATE_RECHECK, self._periodic_update_check)
         if resume_args:
             GLib.idle_add(self._start_resume, resume_args)
 
@@ -405,7 +432,7 @@ class MainWindow(Adw.ApplicationWindow):
         menu = Gio.Menu()
         tools = Gio.Menu()
         tools.append(T("Skript && GUI systemweit installieren", "Install script && GUI system-wide"), "win.install-system")
-        tools.append(T("Nach Skript-Update suchen", "Check for script update"), "win.check-update")
+        tools.append(T("Nach Updates suchen", "Check for updates"), "win.check-update")
         tools.append(T("Autosign-Hook entfernen", "Remove autosign hook"), "win.uninstall-autosign")
         menu.append_section(None, tools)
         about = Gio.Menu()
@@ -418,7 +445,7 @@ class MainWindow(Adw.ApplicationWindow):
         actions = {
             "install-system": lambda *_: self.run_task(T("Systemweite Installation", "System-wide installation"),
                                                        ["--install-system", "--yes"]),
-            "check-update": lambda *_: self.run_task(T("Update-Prüfung", "Update check"), ["--update"]),
+            "check-update": lambda *_: self._check_for_update(manual=True),
             "uninstall-autosign": lambda *_: self.run_task(T("Autosign-Hook entfernen", "Remove autosign hook"),
                                                            ["--uninstallautosign"]),
             "homepage": lambda *_: Gtk.UriLauncher.new(PROJECT_URL).launch(self, None, None),
@@ -851,11 +878,88 @@ class MainWindow(Adw.ApplicationWindow):
                                     "An aborted reboot sequence is still armed (autostart entry and one-time GRUB boot)."))
             self.banner.set_button_label(T("Jetzt bereinigen", "Clean up now"))
             self.banner.set_revealed(True)
+        elif self._update_ready() and not self.runner.running:
+            latest = short_version(self.update_info["latest"])
+            current = short_version(self.update_info.get("current"))
+            self.banner.set_title(T(f"Kernel Upgrade {latest} ist verfügbar (installiert: {current}).",
+                                    f"Kernel Upgrade {latest} is available (installed: {current})."))
+            self.banner.set_button_label(T("Jetzt aktualisieren", "Update now"))
+            self.banner.set_revealed(True)
         else:
             self.banner.set_revealed(False)
 
     def _on_banner_clicked(self, *_):
-        self._on_cleanup_clicked()
+        if (self._mok_pending or self.status.get("mok") == "pending"
+                or self.status.get("pending_resume")):
+            self._on_cleanup_clicked()
+        else:
+            self._start_self_update()
+
+    # ---------------------------------------------------------- self update
+    def _update_ready(self):
+        return bool(self.update_info.get("available") and self.update_info.get("updatable"))
+
+    def _check_for_update(self, manual=False):
+        """Ask the script (in the background) whether a newer release exists."""
+        def worker():
+            try:
+                out = subprocess.run([self.script, "--update-check"], capture_output=True,
+                                     text=True, timeout=30).stdout
+                info = json.loads(out)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                info = {}
+            GLib.idle_add(self._set_update_info, info, manual)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _periodic_update_check(self):
+        if not self.runner.running:
+            self._check_for_update()
+        return GLib.SOURCE_CONTINUE
+
+    def _set_update_info(self, info, manual):
+        self.update_info = info
+        ready = self._update_ready()
+        if ready:
+            self.update_button.get_child().set_label(T(f"Update {short_version(info['latest'])}",
+                                                       f"Update {short_version(info['latest'])}"))
+            self.update_button.set_tooltip_text(T("Skript und GUI auf die neueste Version aktualisieren",
+                                                  "Update script and GUI to the latest version"))
+        self.update_button.set_visible(ready)
+        self._update_banner()
+        if manual:
+            if ready:
+                self._start_self_update()
+            elif info.get("blocker") == "git":
+                self.toast(T("Git-Checkout: Updates bitte per „git pull“.", "Git checkout: please update with “git pull”."))
+            elif info.get("blocker") == "readonly":
+                self.toast(T("Keine Schreibrechte auf das installierte Skript.", "No write permission for the installed script."))
+            elif not info.get("latest"):
+                self.toast(T("Update-Server nicht erreichbar.", "Update server not reachable."))
+            else:
+                self.toast(T(f"Kernel Upgrade ist aktuell ({short_version(info.get('current'))}).",
+                             f"Kernel Upgrade is up to date ({short_version(info.get('current'))})."))
+        return GLib.SOURCE_REMOVE
+
+    def _start_self_update(self):
+        self.run_task(T("Kernel Upgrade aktualisieren", "Updating Kernel Upgrade"), ["--update"])
+
+    def _offer_restart(self):
+        """The GUI file was replaced by an update: offer to load the new version."""
+        if self._restart_offered or file_stamp(GUI_FILE) == self._gui_stamp:
+            return
+        self._restart_offered = True
+        self._confirm(
+            T("Kernel Upgrade wurde aktualisiert", "Kernel Upgrade has been updated"),
+            T("Die neue Version der Oberfläche ist installiert. Jetzt neu starten, um sie zu verwenden?",
+              "The new version of the interface is installed. Restart now to use it?"),
+            T("Neu starten", "Restart"), self._restart_gui)
+
+    def _restart_gui(self):
+        if self.runner.running:
+            self.toast(T("Es läuft noch ein Vorgang.", "A task is still running."))
+            self._restart_offered = False
+            return
+        os.execv(sys.executable, [sys.executable, GUI_FILE])
 
     def _fetch_releases(self):
         def worker():
@@ -1108,6 +1212,8 @@ class MainWindow(Adw.ApplicationWindow):
             self.stage_label.set_label(T("Neustart steht bevor …", "Reboot imminent …"))
         elif kind == "mok-pending":
             self._mok_pending = True
+        elif kind == "updated":
+            self.update_button.set_visible(False)
 
     def _on_exit(self, code):
         self._set_busy(False)
@@ -1119,6 +1225,8 @@ class MainWindow(Adw.ApplicationWindow):
                         f"{self.task_title}: failed or cancelled (code {code})")
         self.stage_label.set_label(message)
         self.toast(message)
+        self._offer_restart()
+        self._check_for_update()
         if not self.is_active():
             note = Gio.Notification.new("Kernel Upgrade")
             note.set_body(message)
