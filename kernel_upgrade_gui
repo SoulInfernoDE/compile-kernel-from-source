@@ -198,6 +198,21 @@ textview.ku-log, textview.ku-log text {
 textview.ku-log { font-family: monospace; font-size: 10pt; padding: 12px; }
 .ku-logframe { border-radius: 12px; border: 1px solid alpha(currentColor, 0.12); }
 .ku-password { box-shadow: inset 0 0 0 2px @warning_color; }
+.ku-tile {
+  border-radius: 7px;
+  color: white;
+  -gtk-icon-shadow: 0 1px 1px alpha(black, 0.18);
+}
+.ku-tile-blue { background: linear-gradient(to bottom, #62a0ea, #3584e4); }
+.ku-tile-teal { background: linear-gradient(to bottom, #3fb5c5, #2190a4); }
+.ku-tile-green { background: linear-gradient(to bottom, #57c26a, #3a944a); }
+.ku-tile-yellow { background: linear-gradient(to bottom, #f6c74b, #e5a50a); }
+.ku-tile-orange { background: linear-gradient(to bottom, #ffa348, #ed5b00); }
+.ku-tile-red { background: linear-gradient(to bottom, #f66151, #e01b24); }
+.ku-tile-pink { background: linear-gradient(to bottom, #f08bbc, #d56199); }
+.ku-tile-purple { background: linear-gradient(to bottom, #b57ad3, #9141ac); }
+.ku-tile-brown { background: linear-gradient(to bottom, #c2946a, #986a44); }
+.ku-tile-slate { background: linear-gradient(to bottom, #8fa3b8, #6f8396); }
 .ku-badge {
   padding: 1px 8px;
   border-radius: 999px;
@@ -458,12 +473,111 @@ def write_config_fragment(path, start_text, changes, removals):
     os.replace(tmp, path)
 
 
+# Small monochrome icons that the stock theme lacks, drawn in the symbolic style.
+CUSTOM_ICONS = {
+    "ku-cpu-symbolic": (
+        '<path fill-rule="evenodd" d="M5 3h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm.5 2.5v5h5v-5z'
+        'M6.75 6.75h2.5v2.5h-2.5zM5.5 0h1v2.5h-1zm2 0h1v2.5h-1zm2 0h1v2.5h-1zm-4 13.5h1V16h-1zm2 0h1V16h-1zm2 0h1V16h-1z'
+        'M0 5.5h2.5v1H0zm0 2h2.5v1H0zm0 2h2.5v1H0zm13.5-4H16v1h-2.5zm0 2H16v1h-2.5zm0 2H16v1h-2.5z"/>'),
+    "ku-memory-symbolic": (
+        '<path fill-rule="evenodd" d="M1.5 3.5h13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z'
+        'M2.5 5.5v3h2.5v-3zm4 0v3h2.5v-3zm4 0v3H13v-3zM2 12.5h1V15H2zm2.5 0h1V15h-1zm2.5 0h1V15H7zm2.5 0h1V15h-1z'
+        'M12 12.5h1V15h-1z"/>'),
+    "ku-bug-symbolic": (
+        '<path fill-rule="evenodd" d="M8 4a3.5 3.5 0 0 1 3.5 3.5v3a3.5 3.5 0 0 1-7 0v-3A3.5 3.5 0 0 1 8 4zM7.5 6.5v6.5h1V6.5z'
+        'M5.6 3.4a2.6 2.6 0 0 1 4.8 0zM4.4.7l1.6 2-.8.6-1.6-2zm7.2 0-1.6 2 .8.6 1.6-2zM0 7h3.5v1H0zm12.5 0H16v1h-3.5z'
+        'M0 10.5h3.5v1H0zm12.5 0H16v1h-3.5zM.9 15.2l2.8-2 .6.8-2.8 2zm14.2 0-2.8-2-.6.8 2.8 2z"/>'),
+}
+
+# Menu title keywords -> (icon, tile colour). The first match wins, so specific words
+# come first; submenus without a match use the icon of their main menu.
+MENU_ICONS = [
+    ("fragment entries", "dialog-warning-symbolic", "yellow"),
+    ("android", "phone-symbolic", "green"),
+    ("bluetooth", "bluetooth-active-symbolic", "blue"),
+    ("near field", "network-wireless-signal-excellent-symbolic", "teal"),
+    ("wireless|wlan|wi-fi|802.11", "network-wireless-symbolic", "blue"),
+    ("network device|ethernet|ppp|can bus", "network-wired-symbolic", "blue"),
+    ("networking|netfilter|network", "network-workgroup-symbolic", "blue"),
+    ("general setup", "preferences-system-symbolic", "blue"),
+    ("processor", "ku-cpu-symbolic", "purple"),
+    ("power management|acpi|cpu frequency|cpu idle|thermal|power supply", "battery-full-symbolic", "green"),
+    ("bus options|pci|thunderbolt", "thunderbolt-symbolic", "teal"),
+    ("binary emulation|virtualization|virtio|kvm|hypervisor", "view-dual-symbolic", "slate"),
+    ("architecture", "applications-engineering-symbolic", "brown"),
+    ("partition", "drive-multidisk-symbolic", "blue"),
+    ("io scheduler|i/o scheduler", "view-list-ordered-symbolic", "yellow"),
+    ("executable", "application-x-executable-symbolic", "orange"),
+    ("memory", "ku-memory-symbolic", "teal"),
+    ("graphics|drm|framebuffer|display|backlight", "video-display-symbolic", "pink"),
+    ("sound|audio|alsa", "audio-card-symbolic", "pink"),
+    ("multimedia|media|camera|video", "camera-web-symbolic", "pink"),
+    ("usb", "drive-harddisk-usb-symbolic", "teal"),
+    ("input|keyboard|mouse|touchscreen|joystick|hid", "input-keyboard-symbolic", "orange"),
+    ("scsi|ata|nvme|block|md |multiple devices|mmc|storage", "drive-harddisk-symbolic", "blue"),
+    ("hardware monitoring|sensors|watchdog", "power-profile-balanced-symbolic", "green"),
+    ("gpio|i2c|spi|serial|tty|character devices", "input-dialpad-symbolic", "brown"),
+    ("device drivers", "preferences-system-devices-symbolic", "orange"),
+    ("file system|filesystem|nfs|cifs|smb", "folder-symbolic", "yellow"),
+    ("certificate", "application-certificate-symbolic", "red"),
+    ("security|selinux|apparmor|landlock|integrity", "security-high-symbolic", "red"),
+    ("public-key", "dialog-password-symbolic", "purple"),
+    ("random", "media-playlist-shuffle-symbolic", "purple"),
+    ("compression", "package-x-generic-symbolic", "brown"),
+    ("hash|crc", "error-correct-symbolic", "purple"),
+    ("accelerated", "power-profile-performance-symbolic", "purple"),
+    ("userspace interface", "utilities-terminal-symbolic", "purple"),
+    ("crypt|cipher|aead", "channel-secure-symbolic", "purple"),
+    ("library", "accessories-dictionary-symbolic", "brown"),
+    ("kernel hacking|debug|tracing|testing|sanitizer", "ku-bug-symbolic", "red"),
+]
+
+
+def menu_icon(title, inherit=None):
+    """(icon name, colour) for a menu title, or the inherited one."""
+    lower = title.lower()
+    for keywords, icon, color in MENU_ICONS:
+        if any(word in lower for word in keywords.split("|")):
+            return icon, color
+    return inherit or ("view-list-bullet-symbolic", "slate")
+
+
+def install_custom_icons(display):
+    """Write the custom symbolic icons to the cache once and add them to the icon theme."""
+    folder = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "kernel_upgrade", "icons")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        for name, body in CUSTOM_ICONS.items():
+            svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+                   '<g fill="#2e3436">' + body + '</g></svg>\n')
+            path = os.path.join(folder, name + ".svg")
+            if not os.path.isfile(path) or open(path, encoding="utf-8").read() != svg:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(svg)
+        Gtk.IconTheme.get_for_display(display).add_search_path(folder)
+    except OSError:
+        pass  # without them the tiles fall back to the generic list icon
+
+
+def icon_tile(icon, color, size=24):
+    """A small rounded, coloured tile with a white symbolic icon."""
+    pixels = max(12, size - 8)
+    image = Gtk.Image(icon_name=icon, pixel_size=pixels, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
+                      margin_start=(size - pixels) // 2, margin_end=(size - pixels) // 2,
+                      margin_top=(size - pixels) // 2, margin_bottom=(size - pixels) // 2)
+    tile = Gtk.Box(halign=Gtk.Align.START, valign=Gtk.Align.CENTER, hexpand=False, vexpand=False)
+    tile.append(image)
+    tile.add_css_class("ku-tile")
+    tile.add_css_class("ku-tile-" + color)
+    return tile
+
+
 class ConfigItem(GObject.Object):
     """One line of the option list: a menu title, a heading or an option."""
 
-    def __init__(self, kind, key, depth):
+    def __init__(self, kind, key, depth, icon=None):
         super().__init__()
-        self.kind, self.key, self.depth = kind, key, depth
+        self.kind, self.key, self.depth, self.icon = kind, key, depth, icon
 
 
 class ConfigEditor(Gtk.Box):
@@ -554,6 +668,7 @@ class ConfigEditor(Gtk.Box):
     def _row_setup(self, _factory, list_item):
         row = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4, margin_end=6)
         row.heading = Gtk.Label(xalign=0, hexpand=True, wrap=True)
+        row.tile = Gtk.Box(valign=Gtk.Align.CENTER, hexpand=False)
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         row.title = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         row.sub = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
@@ -579,7 +694,7 @@ class ConfigEditor(Gtk.Box):
         row.help = Gtk.MenuButton(icon_name="help-about-symbolic", valign=Gtk.Align.CENTER,
                                   popover=Gtk.Popover(child=help_box), tooltip_text=_("Help"))
         row.help.add_css_class("flat")
-        for widget in (row.heading, texts, row.badges, row.drop, row.entry, row.reset, row.help):
+        for widget in (row.tile, row.heading, texts, row.badges, row.drop, row.entry, row.reset, row.help):
             row.append(widget)
         row.symbol = None
         row.drop_handler = None
@@ -594,6 +709,12 @@ class ConfigEditor(Gtk.Box):
             widget.set_visible(is_option)
         for cls in ("heading", "dim-label"):
             row.heading.remove_css_class(cls)
+        child = row.tile.get_first_child()
+        if child:
+            row.tile.remove(child)
+        row.tile.set_visible(item.kind == "menu" and item.icon is not None)
+        if item.kind == "menu" and item.icon:
+            row.tile.append(icon_tile(*item.icon, size=22 if item.depth == 0 else 18))
         if not is_option:
             row.symbol = None
             row.heading.set_label(item.key)
@@ -748,15 +869,16 @@ class ConfigEditor(Gtk.Box):
             "problems": symbol in self.problems,
         }[mode]
 
-    def _flatten(self, node, depth, out, match):
+    def _flatten(self, node, depth, out, match, icon=None):
         total, heading = 0, None
         for entry in node["symbols"]:
             if entry.startswith(">"):
                 child = node["menus"][int(entry[1:])]
                 sub = []
-                count = self._flatten(child, depth + 1, sub, match)
+                child_icon = menu_icon(child["title"], icon)
+                count = self._flatten(child, depth + 1, sub, match, child_icon)
                 if count:
-                    out.append(ConfigItem("menu", child["title"], depth))
+                    out.append(ConfigItem("menu", child["title"], depth, child_icon))
                     out.extend(sub)
                     total += count
             elif entry.startswith("#"):
@@ -777,7 +899,8 @@ class ConfigEditor(Gtk.Box):
         root = self.meta["menus"]
         node = root if self.menu_index == 0 else root["menus"][self.menu_index - 1]
         items = []
-        self._flatten(node, 0, items, lambda symbol: self._matches(symbol, mode, words))
+        icon = None if node is root else menu_icon(node["title"])
+        self._flatten(node, 0, items, lambda symbol: self._matches(symbol, mode, words), icon)
         self.positions = {item.key: pos for pos, item in enumerate(items) if item.kind == "sym"}
         self.store.splice(0, self.store.get_n_items(), items)
         self._update_summary()
@@ -841,7 +964,8 @@ class ConfigEditor(Gtk.Box):
         root = self.meta["menus"]
         self._menu_titles = [None] + [menu["title"] for menu in root["menus"]]
         for title, node in [(_("All menus"), root)] + [(menu["title"], menu) for menu in root["menus"]]:
-            line = Gtk.Box(spacing=8, margin_top=4, margin_bottom=4)
+            line = Gtk.Box(spacing=10, margin_top=3, margin_bottom=3)
+            line.append(icon_tile(*(("view-app-grid-symbolic", "slate") if node is root else menu_icon(title))))
             label = Gtk.Label(label=title, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, tooltip_text=title)
             count = Gtk.Label(label=str(self._count(node)))
             count.add_css_class("dim-label")
@@ -1881,6 +2005,7 @@ class KernelUpgradeApp(Adw.Application):
         provider.load_from_string(CSS)
         display = Gdk.Display.get_default()
         Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        install_custom_icons(display)
         assets = os.path.join(HERE, "assets")
         if os.path.isdir(assets):  # running straight from the repository
             Gtk.IconTheme.get_for_display(display).add_search_path(assets)
