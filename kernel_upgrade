@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.6.0-stable"
+SCRIPT_VERSION="v4.7.0-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -31,78 +31,59 @@ YELLOW='\033[0;33m'
 BWHITE='\033[1;37m'
 NC='\033[0m'
 
-# --- SPRACH-ERKENNUNG ---
-IS_DE=false
-[[ ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} == de* ]] && IS_DE=true
+# --- LANGUAGE ---
+# Every message is an English message ID. Translations come from the gettext
+# catalog locale/<language>/LC_MESSAGES/kernel_upgrade.mo; English is the base
+# and the fallback whenever no catalog (or no gettext) is available.
+TEXTDOMAIN=kernel_upgrade
+LOCALE_DIR=""
+find_locale_dir() { # next to the script (repository) or in ~/.local/share/locale (installed)
+    local dir
+    LOCALE_DIR=""
+    command -v gettext >/dev/null 2>&1 || return 0
+    for dir in "$SELF_DIR/locale" "${XDG_DATA_HOME:-$HOME/.local/share}/locale"; do
+        if compgen -G "$dir/*/LC_MESSAGES/$TEXTDOMAIN.mo" >/dev/null; then LOCALE_DIR="$dir"; return 0; fi
+    done
+}
+find_locale_dir
 
-# L "deutsch" "english" -> gibt den passenden Text aus
-L() { if $IS_DE; then printf '%s' "$1"; else printf '%s' "${2:-$1}"; fi; }
-say()  { printf '%b%s%b\n' "$BWHITE" "$(L "$@")" "$NC"; }
-info() { printf '%b%s%b\n' "$YELLOW" "$(L "$@")" "$NC"; }
-ok()   { printf '%b%s%b\n' "$GREEN" "$(L "$@")" "$NC"; }
-err()  { printf '%b%s%b\n' "$RED" "$(L "$@")" "$NC" >&2; }
+# t MSGID [NAME=VALUE ...] -> the translated message with its ${NAME} placeholders
+# filled in. Placeholders without a NAME=VALUE argument use the caller's variable.
+t() {
+    local _t_id="$1" _t_msg="$1" _t_out="" _t_name _t_val _t_pair
+    local -A _t_kv=()
+    shift
+    if [ -n "$LOCALE_DIR" ]; then
+        _t_msg=$(TEXTDOMAINDIR="$LOCALE_DIR" gettext -d "$TEXTDOMAIN" -- "$_t_id" 2>/dev/null) || _t_msg="$_t_id"
+    fi
+    for _t_pair in "$@"; do _t_kv[${_t_pair%%=*}]="${_t_pair#*=}"; done
+    while [[ $_t_msg =~ \$\{([A-Za-z_][A-Za-z0-9_]*)\} ]]; do
+        _t_name="${BASH_REMATCH[1]}"
+        if [[ -v _t_kv[$_t_name] ]]; then _t_val="${_t_kv[$_t_name]}"; else _t_val="${!_t_name-}"; fi
+        _t_out+="${_t_msg%%"${BASH_REMATCH[0]}"*}$_t_val"
+        _t_msg="${_t_msg#*"${BASH_REMATCH[0]}"}"
+    done
+    printf '%s' "$_t_out$_t_msg"
+}
+say()  { printf '%b%s%b\n' "$BWHITE" "$(t "$@")" "$NC"; }
+info() { printf '%b%s%b\n' "$YELLOW" "$(t "$@")" "$NC"; }
+ok()   { printf '%b%s%b\n' "$GREEN" "$(t "$@")" "$NC"; }
+err()  { printf '%b%s%b\n' "$RED" "$(t "$@")" "$NC" >&2; }
 die()  { err "$@"; exit 1; }
 
 # Maschinenlesbare Marker für die GUI (kernel_upgrade_gui)
 GUI_MODE="${KU_GUI:-0}"
 marker() { if [ "$GUI_MODE" = 1 ]; then printf '@@KU@@ %s\n' "$*"; fi; }
 TOTAL_STAGES=7
-stage() { # $1 = Nummer, $2 = de, $3 = en
+stage() { # $1 = number, $2 = English title (message ID)
     local title
-    title=$(L "$2" "$3")
+    title=$(t "$2")
     marker "stage $1 $TOTAL_STAGES $title"
     printf '\n%b[%s/%s] %s%b\n' "$BWHITE" "$1" "$TOTAL_STAGES" "$title" "$NC"
 }
 
 show_help() {
-    if $IS_DE; then cat <<'EOF'
-Nutzung: kernel_upgrade [OPTIONEN]
-
-Ein vollautomatisches Skript zum Kompilieren, Installieren und Signieren.
-
-Bauen:
-  --kernelversion VER      Version erzwingen (z.B. 6.12.1) oder Kanal wählen:
-                           stable | longterm | mainline
-  --jobs N                 Anzahl paralleler Build-Jobs (Standard: alle Kerne).
-  --build-dir DIR          Bauordner (Standard: ~/Downloads/kernel_upgrade_build).
-  --mirror NAME            Download-Server für die Kernel-Quellen: auto (Standard),
-                           kernel.org, tuna, ustc, aliyun oder eine eigene URL.
-                           "auto" nutzt auf chinesischen Systemen einen Spiegel in China.
-                           Ist DIR nicht leer, wird darin "kernel_upgrade_build" angelegt.
-  --no-reboot              Kein Sicherheits-Neustart; baut im laufenden Custom-Kernel.
-  --purge-custom           Löscht alte Custom-Kernel samt Resten.
-  --purge-orphans          Bei Bereinigungen zusätzlich verwaiste Pakete alter Distri-
-                           butions-Kernel entfernen (Header, Tools, Konfigurations-
-                           reste). Standard: an.
-  --no-purge-orphans       Verwaiste Pakete nicht entfernen.
-  --with-dbg               Installiert zusätzlich das (große) Debug-Paket.
-  --keep-source            Quellbaum nach erfolgreichem Build behalten.
-  --install-only           Vorhandene fertige Pakete nur installieren, nicht bauen.
-  --ignore-space           Trotz zu wenig Speicherplatz (laut Schätzung) fortfahren.
-  -y, --yes                Alle Rückfragen mit dem Standard beantworten.
-  --no-autosign            Autosign-Hook nicht (nach)installieren.
-  --dry-run                Zeigt nur, was passieren würde (keine Änderungen).
-
-Verwalten:
-  --list                   Installierte Kernel und verfügbare Versionen anzeigen.
-  --remove VER             Einen einzelnen Custom-Kernel entfernen.
-  --cleanup                Nur bereinigen (alte Custom-Kernel, Reste), kein Build.
-  --signonly [VER]         Nur einen Kernel in /boot signieren.
-  --installautosign        Installiert/aktualisiert den Autosign-Hook.
-  --uninstallautosign      Entfernt den Autosign-Hook.
-  --install-system         Installiert Skript, GUI und Icon nach ~/.scripts.
-  --update                 Skript und GUI auf die neueste Version aktualisieren.
-  --update-check           Nur prüfen, ob ein Update vorliegt (JSON, für die GUI).
-  --no-update              Update-Prüfung für diesen Lauf überspringen.
-  --status-json            Systemstatus als JSON (für die GUI).
-  --version                Zeigt die Skript-Version an.
-  -h, --help               Zeigt diese Hilfe an.
-
-Einstellungen (auch von der GUI gespeichert): ~/.config/kernel_upgrade/kernel_upgrade.conf
-Optionen auf der Kommandozeile haben Vorrang.
-EOF
-    else cat <<'EOF'
-Usage: kernel_upgrade [OPTIONS]
+    printf '%s\n' "$(t 'Usage: kernel_upgrade [OPTIONS]
 
 A fully automated script to compile, install, and sign.
 
@@ -111,10 +92,10 @@ Build:
                            stable | longterm | mainline
   --jobs N                 Number of parallel build jobs (default: all cores).
   --build-dir DIR          Build folder (default: ~/Downloads/kernel_upgrade_build).
+                           If DIR is not empty, "kernel_upgrade_build" is created in it.
   --mirror NAME            Download server for the kernel sources: auto (default),
                            kernel.org, tuna, ustc, aliyun or a custom URL.
                            "auto" uses a mirror in China on Chinese systems.
-                           If DIR is not empty, "kernel_upgrade_build" is created in it.
   --no-reboot              No safety reboot; build from the running custom kernel.
   --purge-custom           Deletes old custom kernels including leftovers.
   --purge-orphans          During cleanups, also remove orphaned packages of old
@@ -145,9 +126,7 @@ Manage:
   -h, --help               Show this help.
 
 Settings (also saved by the GUI): ~/.config/kernel_upgrade/kernel_upgrade.conf
-Command line options take precedence.
-EOF
-    fi
+Command line options take precedence.')"
 }
 
 # --- PARAMETER-STEUERUNG ---
@@ -201,7 +180,7 @@ load_config() {
 }
 load_config
 
-need_arg() { [[ -n "${2:-}" && $2 != --* ]] || die "Fehler: $1 benötigt ein Argument." "Error: $1 needs an argument."; }
+need_arg() { [[ -n "${2:-}" && $2 != --* ]] || die 'Error: ${option} needs an argument.' option="$1"; }
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -239,19 +218,18 @@ while [[ $# -gt 0 ]]; do
     --kernelversion) need_arg "$1" "${2:-}"; MANUAL_KERNEL_VERSION="$2"; shift 2 ;;
     --jobs)
       need_arg "$1" "${2:-}"
-      [[ $2 =~ ^[1-9][0-9]*$ ]] || die "Fehler: --jobs erwartet eine Zahl." "Error: --jobs expects a number."
+      [[ $2 =~ ^[1-9][0-9]*$ ]] || die "Error: --jobs expects a number."
       CPUCORES="$2"; shift 2 ;;
-    *) err "Unbekannte Option: $1" "Unknown option: $1"; echo; show_help; exit 2 ;;
+    *) err 'Unknown option: ${option}' option="$1"; echo; show_help; exit 2 ;;
   esac
 done
 
 # Das Skript holt sich Root-Rechte selbst per sudo. Wird es komplett als root
 # gestartet, zeigen $HOME, Schlüssel und Build-Verzeichnis auf /root.
 if [ "$PIPED" = true ]; then
-    [ "$EUID" -ne 0 ] || die "Bitte ohne sudo starten." "Please run without sudo."
+    [ "$EUID" -ne 0 ] || die "Please run without sudo."
     if [ "$MODE" = build ] && [ "${#ORIG_ARGS[@]}" -eq 0 ]; then MODE="installsystem"; fi
-    [ "$MODE" = installsystem ] || die "Per Pipe ist nur die Installation möglich. Danach: kernel_upgrade [OPTIONEN]" \
-                                       "Only the installation is possible via pipe. Afterwards: kernel_upgrade [OPTIONS]"
+    [ "$MODE" = installsystem ] || die "Only the installation is possible via pipe. Afterwards: kernel_upgrade [OPTIONS]"
     NO_UPDATE=true
 elif [ "$EUID" -eq 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     exec sudo -u "$SUDO_USER" -H -- "$SELF" ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
@@ -301,6 +279,8 @@ USER_FRAGMENT="${XDG_CONFIG_HOME:-$HOME/.config}/kernel_upgrade/config-fragment"
 GUI_NAME="kernel_upgrade_gui"
 ICON_NAME="kernel_upgrade"
 ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+USER_LOCALE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
+CATALOG_LANGS=(de)   # translations shipped in locale/<lang>/LC_MESSAGES/
 DESKTOP_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/applications/kernel_upgrade.desktop"
 MOK_PENDING=false
 NET_WAIT="${KU_NET_WAIT:-60}"
@@ -398,13 +378,13 @@ print_update_check_json() {
 }
 
 check_for_updates() { # $1 = "verbose" for --update
-    local verbose="${1:-}" blocker stage remote gui_target="" icon_target="" fresh_gui=false
+    local verbose="${1:-}" blocker stage remote gui_target="" icon_target="" fresh_gui=false lang catalogs=()
     if [ -n "${KU_UPDATED:-}" ]; then return 0; fi
     blocker=$(update_blocker || true)
     case "$blocker" in
-        nocurl) [ -z "$verbose" ] || err "curl fehlt - Update-Prüfung nicht möglich." "curl is missing - cannot check for updates."; return 0 ;;
-        git) [ -z "$verbose" ] || info "Git-Checkout erkannt - Updates bitte per 'git pull'." "Git checkout detected - please update via 'git pull'."; return 0 ;;
-        readonly) [ -z "$verbose" ] || err "Keine Schreibrechte auf $SELF." "No write permission for $SELF."; return 0 ;;
+        nocurl) [ -z "$verbose" ] || err "curl is missing - cannot check for updates."; return 0 ;;
+        git) [ -z "$verbose" ] || info "Git checkout detected - please update via 'git pull'."; return 0 ;;
+        readonly) [ -z "$verbose" ] || err 'No write permission for ${SELF}.'; return 0 ;;
     esac
 
     # Everything is downloaded and checked in a staging folder next to the
@@ -412,23 +392,23 @@ check_for_updates() { # $1 = "verbose" for --update
     stage=$(mktemp -d "$SELF_DIR/.kernel_upgrade_update.XXXXXX") || return 0
     if ! curl -fsSL --max-time 10 "$UPDATE_URL" -o "$stage/script" 2>/dev/null; then
         rm -rf "$stage"
-        [ -z "$verbose" ] || err "Update-Server nicht erreichbar: $UPDATE_URL" "Update server unreachable: $UPDATE_URL"
+        [ -z "$verbose" ] || err 'Update server unreachable: ${UPDATE_URL}'
         return 0
     fi
     remote=$(grep -m 1 '^SCRIPT_VERSION=' "$stage/script" | cut -d'"' -f2 || true)
     if [ -z "$remote" ] || ! ver_gt "$(ver_num "$remote")" "$(ver_num "$SCRIPT_VERSION")"; then
         rm -rf "$stage"
-        [ -z "$verbose" ] || ok "Skript und GUI sind aktuell ($SCRIPT_VERSION)." "Script and GUI are up to date ($SCRIPT_VERSION)."
+        [ -z "$verbose" ] || ok 'Script and GUI are up to date (${SCRIPT_VERSION}).'
         return 0
     fi
-    info "Update gefunden: $remote (Aktuell: $SCRIPT_VERSION)" "Update found: $remote (current: $SCRIPT_VERSION)"
+    info 'Update found: ${remote} (current: ${SCRIPT_VERSION})'
 
     update_failed() {
         rm -rf "$stage"
-        err "Update abgebrochen: $1 Fahre mit der aktuellen Version fort..." "Update aborted: $2 Continuing with the current version..."
+        err 'Update aborted: ${reason} Continuing with the current version...' reason="$(t "$1")"
     }
     if ! head -n 1 "$stage/script" | grep -q '^#!.*bash' || ! bash -n "$stage/script" 2>/dev/null; then
-        update_failed "Das Skript ist ungültig." "The script is invalid."; return 0
+        update_failed "The script is invalid."; return 0
     fi
     if gui_wanted; then
         gui_target="$SELF_DIR/$GUI_NAME"
@@ -436,7 +416,7 @@ check_for_updates() { # $1 = "verbose" for --update
         if ! curl -fsSL --max-time 15 "$REPO_RAW/$GUI_NAME" -o "$stage/gui" 2>/dev/null \
            || ! head -n 1 "$stage/gui" | grep -q '^#!.*python' \
            || ! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$stage/gui" 2>/dev/null; then
-            update_failed "Die GUI konnte nicht geladen oder geprüft werden." "The GUI could not be downloaded or verified."; return 0
+            update_failed "The GUI could not be downloaded or verified."; return 0
         fi
         icon_target="$ICON_DIR/$ICON_NAME.svg"
         if curl -fsSL --max-time 10 "$REPO_RAW/assets/$ICON_NAME.svg" -o "$stage/icon" 2>/dev/null \
@@ -446,9 +426,21 @@ check_for_updates() { # $1 = "verbose" for --update
             icon_target=""   # an icon is optional; keep the old one
         fi
     fi
+    # Translations are optional too: a missing or broken catalog keeps the old one.
+    for lang in "${CATALOG_LANGS[@]}"; do
+        if curl -fsSL --max-time 10 "$REPO_RAW/locale/$lang/LC_MESSAGES/$TEXTDOMAIN.mo" -o "$stage/$lang.mo" 2>/dev/null \
+           && is_mo_file "$stage/$lang.mo"; then
+            catalogs+=("$lang")
+        fi
+    done
 
     # Swap in: icon and GUI first, the running script last.
     if [ -n "$icon_target" ]; then install -m 644 "$stage/icon" "$icon_target.new" && mv -f "$icon_target.new" "$icon_target"; fi
+    for lang in ${catalogs[@]+"${catalogs[@]}"}; do
+        mkdir -p "$USER_LOCALE_DIR/$lang/LC_MESSAGES"
+        install -m 644 "$stage/$lang.mo" "$USER_LOCALE_DIR/$lang/LC_MESSAGES/$TEXTDOMAIN.mo.new" \
+            && mv -f "$USER_LOCALE_DIR/$lang/LC_MESSAGES/$TEXTDOMAIN.mo.new" "$USER_LOCALE_DIR/$lang/LC_MESSAGES/$TEXTDOMAIN.mo"
+    done
     if [ -n "$gui_target" ]; then
         chmod 755 "$stage/gui"
         mv -f "$stage/gui" "$gui_target"
@@ -458,9 +450,9 @@ check_for_updates() { # $1 = "verbose" for --update
     mv -f "$stage/script" "$SELF"
     rm -rf "$stage"
     if [ -n "$gui_target" ]; then
-        ok "Update auf $remote erfolgreich (Skript und GUI)!" "Updated to $remote (script and GUI)!"
+        ok 'Updated to ${remote} (script and GUI)!'
     else
-        ok "Update auf $remote erfolgreich!" "Updated to $remote!"
+        ok 'Updated to ${remote}!'
     fi
     marker "updated $remote"
     if [ "$MODE" = update ]; then exit 0; fi   # nothing else to run
@@ -633,9 +625,9 @@ prefetch_libc_dev() {
     local cand
     cand=$(libc_dev_candidate)
     [ -n "$cand" ] || return 0
-    info "Lade linux-libc-dev $cand vorab herunter..." "Pre-downloading linux-libc-dev $cand..."
+    info 'Pre-downloading linux-libc-dev ${cand}...'
     run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -d --allow-downgrades "linux-libc-dev=$cand" >/dev/null \
-        || err "Vorab-Download von linux-libc-dev fehlgeschlagen." "Pre-download of linux-libc-dev failed."
+        || err "Pre-download of linux-libc-dev failed."
 }
 
 restore_libc_dev() {
@@ -644,12 +636,12 @@ restore_libc_dev() {
     [ "$src" = "linux-upstream" ] || return 0
     cand=$(libc_dev_candidate)
     if [ -z "$cand" ]; then
-        err "linux-libc-dev stammt aus einem Custom-Build, aber im Repository wurde keine Version gefunden." "linux-libc-dev comes from a custom build, but no repository version was found."
+        err "linux-libc-dev comes from a custom build, but no repository version was found."
         return 0
     fi
-    info "Stelle das linux-libc-dev der Distribution wieder her ($cand)..." "Restoring the distribution's linux-libc-dev ($cand)..."
+    info "Restoring the distribution's linux-libc-dev (\${cand})..."
     run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades "linux-libc-dev=$cand" \
-        || err "linux-libc-dev konnte nicht wiederhergestellt werden." "Could not restore linux-libc-dev."
+        || err "Could not restore linux-libc-dev."
 }
 
 # Reste früherer Skript-Versionen, die direkt in ~/Downloads gebaut haben
@@ -670,17 +662,17 @@ clean_legacy_artifacts() {
     done
     shopt -u nullglob
     if [ "$found" = true ] && [ "$DRY_RUN" = false ]; then
-        ok "Alte Build-Reste in $CPATH entfernt." "Removed old build leftovers in $CPATH."
+        ok 'Removed old build leftovers in ${CPATH}.'
     fi
 }
 
 purge_collected() {
     local v p
     if [ "${#PURGE_PKGS[@]}" -eq 0 ] && [ "${#PURGE_VERS[@]}" -eq 0 ]; then
-        ok "Keine zu löschenden Custom-Kernel gefunden." "No custom kernels to delete."
+        ok "No custom kernels to delete."
         return 0
     fi
-    say "Wird entfernt: ${PURGE_VERS[*]}" "Removing: ${PURGE_VERS[*]}"
+    say 'Removing: ${versions}' versions="${PURGE_VERS[*]}"
     if [ "${#PURGE_PKGS[@]}" -gt 0 ]; then
         run sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${PURGE_PKGS[@]}"
     fi
@@ -732,35 +724,34 @@ purge_stale_stock_packages() {
     collect_stale_stock_packages
     if [ "${#STALE_PKGS[@]}" -eq 0 ]; then return 0; fi
     if [ "$PURGE_ORPHANS" != true ]; then
-        info "Hinweis: ${#STALE_PKGS[@]} verwaiste Pakete alter Distributions-Kernel gefunden. Entfernen mit --purge-orphans." \
-             "Note: found ${#STALE_PKGS[@]} orphaned packages of old distribution kernels. Remove them with --purge-orphans."
+        info 'Note: found ${count} orphaned packages of old distribution kernels. Remove them with --purge-orphans.' count="${#STALE_PKGS[@]}"
         return 0
     fi
-    info "Verwaiste Distributions-Pakete ohne zugehörigen Kernel:" "Orphaned distribution packages without a matching kernel:"
+    info "Orphaned distribution packages without a matching kernel:"
     printf '  %s\n' "${STALE_PKGS[@]}"
     run sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${STALE_PKGS[@]}" \
-        || err "Verwaiste Distributions-Pakete konnten nicht entfernt werden." "Could not remove orphaned distribution packages."
+        || err "Could not remove orphaned distribution packages."
 }
 
 purge_old_custom_kernels() {
-    info "Bereinige alte Custom-Kernel-Reste aus dem System..." "Cleaning up old custom kernel leftovers..."
+    info "Cleaning up old custom kernel leftovers..."
     collect_purge_targets
     if [ "$SKIPPED_RUNNING" = true ]; then
-        info "Überspringe den aktiv geladenen Kernel $(uname -r)." "Skipping the running kernel $(uname -r)."
+        info 'Skipping the running kernel ${running}.' running="$(uname -r)"
     fi
     purge_collected
     purge_stale_stock_packages
     restore_libc_dev
     clean_legacy_artifacts
-    ok "System-Bereinigung abgeschlossen." "System cleanup finished."
+    ok "System cleanup finished."
 }
 
 remove_single_kernel() {
     local v="$REMOVE_VERSION"
-    valid_release "$v" || die "Ungültige Version: $v" "Invalid version: $v"
-    [ "$v" != "$(uname -r)" ] || die "Der laufende Kernel kann nicht entfernt werden." "The running kernel cannot be removed."
+    valid_release "$v" || die 'Invalid version: ${v}'
+    [ "$v" != "$(uname -r)" ] || die "The running kernel cannot be removed."
     if [ -e "/boot/vmlinuz-$v" ] && ! is_custom_kernel "$v"; then
-        die "$v ist ein Distributions-Kernel und wird nicht angefasst." "$v is a distribution kernel and will not be touched."
+        die '${v} is a distribution kernel and will not be touched.'
     fi
     start_sudo
     collect_purge_targets "$v"
@@ -810,26 +801,24 @@ ensure_boot_default() { # $1 = Kernel-Release
         saved)
             entry=$(find_grub_entry "$1")
             if [ -n "$entry" ] && sudo grub-set-default "$entry"; then
-                ok "GRUB-Standard auf $1 gesetzt." "GRUB default set to $1."
+                ok 'GRUB default set to ${release}.' release="$1"
             else
-                err "GRUB-Standard konnte nicht auf $1 gesetzt werden." "Could not set the GRUB default to $1."
+                err 'Could not set the GRUB default to ${release}.' release="$1"
             fi ;;
         0|"")
             if [ "$newest" = "$1" ]; then
-                ok "GRUB startet standardmäßig $1." "GRUB boots $1 by default."
+                ok 'GRUB boots ${release} by default.' release="$1"
             else
-                info "Hinweis: GRUB startet standardmäßig den neuesten Kernel ($newest). $1 findest du unter 'Erweiterte Optionen'." \
-                     "Note: GRUB boots the newest kernel ($newest) by default. You find $1 under 'Advanced options'."
+                info "Note: GRUB boots the newest kernel (\${newest}) by default. You find \${release} under 'Advanced options'." release="$1"
             fi ;;
         *)
-            info "Hinweis: GRUB_DEFAULT ist in /etc/default/grub fest auf '$def' gesetzt und wurde nicht verändert." \
-                 "Note: GRUB_DEFAULT is pinned to '$def' in /etc/default/grub and was not changed." ;;
+            info "Note: GRUB_DEFAULT is pinned to '\${def}' in /etc/default/grub and was not changed." ;;
     esac
 }
 
 launch_in_terminal() { # $@ = Kommando
     local hold
-    hold=$(L "Drücke Enter zum Schließen..." "Press Enter to close...")
+    hold=$(t "Press Enter to close...")
     local wrap=(bash -c '"$@"; echo; read -r -p "$0" _' "$hold" "$@")
     if command -v x-terminal-emulator >/dev/null 2>&1; then exec x-terminal-emulator -e "${wrap[@]}"
     elif command -v gnome-terminal >/dev/null 2>&1; then exec gnome-terminal -- "${wrap[@]}"
@@ -837,7 +826,7 @@ launch_in_terminal() { # $@ = Kommando
     elif command -v xterm >/dev/null 2>&1; then exec xterm -e "${wrap[@]}"
     fi
     command -v notify-send >/dev/null 2>&1 && notify-send "Kernel Upgrade" \
-        "$(L "Kein Terminal gefunden. Bitte manuell fortsetzen: kernel_upgrade --purge-custom" "No terminal found. Please continue manually: kernel_upgrade --purge-custom")"
+        "$(t "No terminal found. Please continue manually: kernel_upgrade --purge-custom")"
     exit 1
 }
 
@@ -857,31 +846,36 @@ autostart_resume() {
 }
 
 handle_resume() {
-    info "Setze Kernel-Upgrade nach Neustart fort..." "Resuming kernel upgrade after reboot..."
+    info "Resuming kernel upgrade after reboot..."
     run rm -f "$AUTOSTART_FILE" "$RESUME_ARGS_FILE" "$RESUME_UI_FILE"
     clear_grub_boot_once
     if [ "$(running_kind)" = custom ]; then
-        err "Achtung: Das System läuft weiterhin im Custom-Kernel $(uname -r). Dieser wird nicht entfernt." \
-            "Warning: the system is still running the custom kernel $(uname -r). It will not be removed."
+        err 'Warning: the system is still running the custom kernel ${running}. It will not be removed.' running="$(uname -r)"
     fi
     purge_old_custom_kernels
 }
 
+abort_reboot() { # CTRL+C during the reboot countdown: undo everything prepared for it
+    echo
+    cancel_pending_resume
+    err "Reboot cancelled - everything reverted."
+    exit 130
+}
+
 handle_one_time_reboot() {
     local target entry i args=() desktop_exec
-    info "Sicherheits-Boot: Es läuft ein Custom-Kernel." "Safety boot: a custom kernel is running."
-    info "Alle Downloads sind erledigt. Das System startet einmalig in den offiziellen Distributions-Kernel, bereinigt alte Custom-Kernel und setzt den Build nach dem Login automatisch fort - auch wenn das Netzwerk dann noch nicht steht." \
-         "All downloads are done. The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login - even if the network is not up yet."
-    info "(Mit --no-reboot lässt sich der Neustart überspringen.)" "(Use --no-reboot to skip the reboot.)"
+    info "Safety boot: a custom kernel is running."
+    info "All downloads are done. The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login - even if the network is not up yet."
+    info "(Use --no-reboot to skip the reboot.)"
 
     target=$(newest_stock_kernel)
-    [ -n "$target" ] || die "Fehler: Kein offizieller Distributions-Kernel in /boot gefunden!" "Error: no official distribution kernel found in /boot!"
+    [ -n "$target" ] || die "Error: no official distribution kernel found in /boot!"
     entry=$(find_grub_entry "$target")
     if [ -z "$entry" ] && [ "$DRY_RUN" = false ]; then
-        die "Fehler: Kein GRUB-Eintrag für $target in $GRUB_CFG gefunden!" "Error: no GRUB entry for $target found in $GRUB_CFG!"
+        die 'Error: no GRUB entry for ${target} found in ${GRUB_CFG}!'
     fi
-    say "Gewählter Kernel für Reboot: $target" "Selected kernel for reboot: $target"
-    say "GRUB-Eintrag: ${entry:-?}" "GRUB entry: ${entry:-?}"
+    say 'Selected kernel for reboot: ${target}'
+    say 'GRUB entry: ${entry}' entry="${entry:-?}"
 
     # Die Version ist bereits aufgelöst und heruntergeladen: nach dem Neustart wird
     # kein Netzwerk mehr gebraucht.
@@ -898,7 +892,7 @@ handle_one_time_reboot() {
     if [ "$DRY_RUN" = true ]; then
         run grub-reboot "$entry"
         run systemctl reboot
-        say "Nach dem Neustart: kernel_upgrade ${args[*]}" "After reboot: kernel_upgrade ${args[*]}"
+        say 'After reboot: kernel_upgrade ${args}' args="${args[*]}"
         return 0
     fi
 
@@ -917,18 +911,18 @@ X-GNOME-Autostart-enabled=true
 EOF
 
     # Ab hier ist der Neustart "scharf" - bei Abbruch alles wieder zurücknehmen
-    trap 'echo; cancel_pending_resume; err "Neustart abgebrochen - alles zurückgesetzt." "Reboot cancelled - everything reverted."; exit 130' INT TERM
+    trap abort_reboot INT TERM
     sudo grub-reboot "$entry"
 
     marker "reboot 10"
     echo ""
     for i in {10..1}; do
-        printf '\r%b%s%b  ' "$YELLOW" "$(L "Neustart in $i Sekunden... (STRG+C zum Abbrechen)" "Rebooting in $i seconds... (press CTRL+C to abort)")" "$NC"
+        printf '\r%b%s%b  ' "$YELLOW" "$(t 'Rebooting in ${i} seconds... (press CTRL+C to abort)')" "$NC"
         sleep 1
     done
     trap - INT TERM
     echo ""
-    ok "Neustart wird jetzt durchgeführt..." "Rebooting now..."
+    ok "Rebooting now..."
     sudo systemctl reboot
 }
 
@@ -978,15 +972,15 @@ manage_keys() {
     local state sys_ready=false
     mkdir -p "$USER_MOK_DIR"
     chmod 700 "$USER_MOK_DIR"
-    info "Prüfe MOK Schlüssel..." "Checking MOK keys..."
+    info "Checking MOK keys..."
 
     if [ -f "$MOK_PRIV" ] && [ -f "$MOK_PEM" ]; then
         [ -f "$MOK_DER" ] || openssl x509 -in "$MOK_PEM" -outform DER -out "$MOK_DER"
     elif sys_keys_present; then
         : # Systemschlüssel sind vorhanden - keine neuen erzeugen
     else
-        ask_yn "$(L "Keine Keys gefunden. Neue UEFI-Keys generieren?" "No keys found. Generate new UEFI keys?")" y \
-            || die "Abgebrochen." "Aborted."
+        ask_yn "$(t "No keys found. Generate new UEFI keys?")" y \
+            || die "Aborted."
         write_mokconfig "$USER_MOK_DIR/mokconfig.cnf"
         (umask 077; openssl req -config "$USER_MOK_DIR/mokconfig.cnf" -new -x509 -newkey rsa:2048 -nodes -days 36500 \
             -outform DER -keyout "$MOK_PRIV" -out "$MOK_DER")
@@ -1016,22 +1010,18 @@ manage_keys() {
     if is_efi && command -v mokutil >/dev/null 2>&1; then
         state=$(mok_state "$SYS_MOK_DIR/MOK.der")
         if [ "$state" = enrolled ]; then
-            ok "MOK-Schlüssel ist registriert." "MOK key is enrolled."
+            ok "MOK key is enrolled."
         elif [ "$state" = pending ]; then
             MOK_PENDING=true
         elif ! mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then
-            info "Secure Boot ist deaktiviert - die MOK-Registrierung wird übersprungen. Bei Bedarf später: sudo mokutil --import $SYS_MOK_DIR/MOK.der" \
-                 "Secure Boot is disabled - skipping MOK enrollment. If needed later: sudo mokutil --import $SYS_MOK_DIR/MOK.der"
+            info 'Secure Boot is disabled - skipping MOK enrollment. If needed later: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der'
         else
-            info "MOK-Schlüssel ist noch nicht registriert. Bitte jetzt ein Einmal-Passwort vergeben (zweimal eingeben):" \
-                 "MOK key is not enrolled yet. Please set a one-time password now (enter it twice):"
+            info "MOK key is not enrolled yet. Please set a one-time password now (enter it twice):"
             if sudo mokutil --import "$SYS_MOK_DIR/MOK.der"; then
                 MOK_PENDING=true
             else
-                err "Die MOK-Registrierung (mokutil --import) ist fehlgeschlagen - siehe Meldung oben." \
-                    "MOK enrollment (mokutil --import) failed - see the message above."
-                info "Es geht trotzdem weiter. Mit aktivem Secure Boot startet ein selbst signierter Kernel aber erst nach der Registrierung. Nachholen mit: sudo mokutil --import $SYS_MOK_DIR/MOK.der" \
-                     "Continuing anyway. With Secure Boot enabled a self-signed kernel only boots after enrollment. Retry with: sudo mokutil --import $SYS_MOK_DIR/MOK.der"
+                err "MOK enrollment (mokutil --import) failed - see the message above."
+                info 'Continuing anyway. With Secure Boot enabled a self-signed kernel only boots after enrollment. Retry with: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der'
             fi
         fi
     fi
@@ -1079,7 +1069,7 @@ exit 0
 EOF
     sudo install -D -m 755 "$tmp" "$AUTOSIGN_PATH"
     rm -f "$tmp"
-    ok "Autosign-Script unter $AUTOSIGN_PATH konfiguriert." "Autosign script configured at $AUTOSIGN_PATH."
+    ok 'Autosign script configured at ${AUTOSIGN_PATH}.'
 }
 
 autosign_current() { [ -f "$AUTOSIGN_PATH" ] && grep -qF "$AUTOSIGN_MARKER" "$AUTOSIGN_PATH" 2>/dev/null; }
@@ -1089,32 +1079,32 @@ manage_autosign() { # $1 = "force" bei --installautosign
         install_autosign_hook
     elif [ -f "$AUTOSIGN_PATH" ]; then
         if ! autosign_current; then
-            info "Veralteter Autosign-Hook gefunden - wird aktualisiert." "Outdated autosign hook found - updating."
+            info "Outdated autosign hook found - updating."
             install_autosign_hook
         fi
-    elif [ "$WANT_AUTOSIGN" = true ] && ask_yn "$(L "Soll das Autosign-Script installiert werden?" "Should the autosign script be installed?")" y; then
+    elif [ "$WANT_AUTOSIGN" = true ] && ask_yn "$(t "Should the autosign script be installed?")" y; then
         install_autosign_hook
     fi
 }
 
 uninstall_autosign() {
     if [ -f "$AUTOSIGN_PATH" ]; then sudo rm -v "$AUTOSIGN_PATH"; fi
-    if ask_yn "$(L "Auch die System-Schlüssel in $SYS_MOK_DIR löschen?" "Delete system keys in $SYS_MOK_DIR too?")" n; then
+    if ask_yn "$(t 'Delete system keys in ${SYS_MOK_DIR} too?')" n; then
         sudo rm -rf "$SYS_MOK_DIR"
     fi
 }
 
 sign_kernel() { # $1 = Kernel-Release
     local img="/boot/vmlinuz-$1"
-    sudo test -f "$img" || die "Kernel-Image $img nicht gefunden." "Kernel image $img not found."
+    sudo test -f "$img" || die 'Kernel image ${img} not found.'
     command -v sbsign >/dev/null 2>&1 || sudo apt-get install -y sbsigntool >/dev/null
     if sudo sbverify --cert "$SYS_MOK_DIR/MOK.pem" "$img" >/dev/null 2>&1; then
-        ok "$img ist bereits mit dem MOK signiert." "$img is already signed with the MOK."
+        ok '${img} is already signed with the MOK.'
         return 0
     fi
     sudo sbsign --key "$SYS_MOK_DIR/MOK.priv" --cert "$SYS_MOK_DIR/MOK.pem" --output "$img.signed" "$img"
     sudo mv -f "$img.signed" "$img"
-    ok "$img signiert." "$img signed."
+    ok '${img} signed.'
 }
 
 manual_sign() {
@@ -1122,16 +1112,16 @@ manual_sign() {
     manage_keys
     if [ -z "$v" ]; then
         mapfile -t list < <(installed_kernels)
-        [ "${#list[@]}" -gt 0 ] || die "Keine Kernel in /boot gefunden." "No kernels found in /boot."
+        [ "${#list[@]}" -gt 0 ] || die "No kernels found in /boot."
         for i in "${!list[@]}"; do echo "  [$((i+1))] ${list[$i]}"; done
-        read -r -p "$(L "Auswahl oder Version" "Selection or version"): " choice
+        read -r -p "$(t "Selection or version"): " choice
         if [[ $choice =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le "${#list[@]}" ]; then
             v="${list[$((choice-1))]}"
         else
             v="$choice"
         fi
     fi
-    valid_release "$v" || die "Ungültige Version: $v" "Invalid version: $v"
+    valid_release "$v" || die 'Invalid version: ${v}'
     sign_kernel "$v"
 }
 
@@ -1181,12 +1171,24 @@ install_file() { # $1 = Pfad im Repo, $2 = Ziel, $3 = Modus
     fi
 }
 
+is_mo_file() { # gettext catalogs start with the magic number 0x950412de
+    case "$(head -c 4 "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n')" in de120495|950412de) return 0 ;; esac
+    return 1
+}
+
+install_catalogs() { # the script and the GUI look for them in ~/.local/share/locale
+    local lang
+    for lang in "${CATALOG_LANGS[@]}"; do
+        install_file "locale/$lang/LC_MESSAGES/$TEXTDOMAIN.mo" "$USER_LOCALE_DIR/$lang/LC_MESSAGES/$TEXTDOMAIN.mo" 644 || true
+    done
+}
+
 install_systemwide() {
     local script_dir="$HOME/.scripts"
     local bashrc_file="$HOME/.bashrc"
     local gui_deps=(python3-gi gir1.2-gtk-4.0 gir1.2-adw-1) missing=() p
 
-    info "Starte systemweite Installation..." "Starting system-wide installation..."
+    info "Starting system-wide installation..."
     mkdir -p "$script_dir"
 
     if ! grep -qE '^[^#]*PATH=.*\.scripts' "$bashrc_file" 2>/dev/null; then
@@ -1195,6 +1197,7 @@ install_systemwide() {
     fi
 
     install_file "kernel_upgrade" "$script_dir/kernel_upgrade" 755
+    install_catalogs
     setup_autocompletion
 
     if install_file "$GUI_NAME" "$script_dir/$GUI_NAME" 755; then
@@ -1205,18 +1208,17 @@ install_systemwide() {
             [[ "$(dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null || true)" == ii* ]] || missing+=("$p")
         done
         if [ "${#missing[@]}" -gt 0 ]; then
-            info "Für die GUI fehlen Pakete: ${missing[*]}" "The GUI needs these packages: ${missing[*]}"
-            if ask_yn "$(L "Jetzt installieren?" "Install now?")" y; then
+            info 'The GUI needs these packages: ${packages}' packages="${missing[*]}"
+            if ask_yn "$(t "Install now?")" y; then
                 sudo apt-get install -y "${missing[@]}"
             fi
         fi
-        ok "GUI installiert - im Anwendungsmenü unter 'Kernel Upgrade'." "GUI installed - find 'Kernel Upgrade' in your application menu."
+        ok "GUI installed - find 'Kernel Upgrade' in your application menu."
     else
-        info "GUI konnte nicht installiert werden (Datei $GUI_NAME nicht gefunden)." "GUI could not be installed (file $GUI_NAME not found)."
+        info 'GUI could not be installed (file ${GUI_NAME} not found).'
     fi
 
-    ok "Systemweite Installation abgeschlossen! Starte das Terminal neu oder führe 'source ~/.bashrc' aus." \
-       "System-wide installation finished! Restart the terminal or run 'source ~/.bashrc'."
+    ok "System-wide installation finished! Restart the terminal or run 'source ~/.bashrc'."
 }
 
 # ==============================================================================
@@ -1257,7 +1259,7 @@ mirror_candidates() {
     case "$MIRROR" in
         auto) if in_china; then for m in tuna ustc aliyun; do mirror_base "$m"; done; fi ;;
         kernel.org|kernelorg|cdn) ;;
-        *) mirror_base "$MIRROR" || err "Unbekannter Spiegel: $MIRROR - nutze kernel.org." "Unknown mirror: $MIRROR - using kernel.org." ;;
+        *) mirror_base "$MIRROR" || err 'Unknown mirror: ${MIRROR} - using kernel.org.' ;;
     esac
     echo "$KERNEL_ORG_BASE"
 }
@@ -1278,8 +1280,7 @@ kernel_org_checksum() { # $1 = Spiegel-Basis, über die heruntergeladen wurde
     if [ -z "$sum" ] && [ "$1" != "$KERNEL_ORG_BASE" ]; then
         sum=$(curl -fsSL --max-time 60 "$1/$rel" 2>/dev/null | awk -v f="$TARBALL" '$2 == f { print $1 }' || true)
         if [ -n "$sum" ]; then
-            info "kernel.org nicht erreichbar - nutze die Prüfsummenliste des Spiegels." \
-                 "kernel.org not reachable - using the mirror's checksum list."
+            info "kernel.org not reachable - using the mirror's checksum list."
         fi
     fi
     printf '%s' "$sum"
@@ -1343,11 +1344,10 @@ estimate_space() {
     fi
 }
 
-gb() { # MB -> "12,3 GB" bzw. "12.3 GB"
-    local v
-    v=$(awk -v m="$1" 'BEGIN { printf "%.1f", m / 1024 }')
-    if $IS_DE; then v="${v/./,}"; fi
-    printf '%s GB' "$v"
+gb() { # MB -> "12.3 GB" with the decimal separator of the user's locale
+    local tenths=$(( (${1:-0} * 10 + 512) / 1024 )) sep
+    sep=$(locale decimal_point 2>/dev/null || true)
+    printf '%s%s%s GB' "$((tenths / 10))" "${sep:-.}" "$((tenths % 10))"
 }
 
 find_debs() { # setzt DEB_IMAGE, DEB_HEADERS, DEB_DBG für Release $1
@@ -1377,24 +1377,23 @@ space_report() { # $1 = prebuilt
     total[$fs_r]=$(( ${total[$fs_r]:-0} + root_need ))
     total[$fs_b]=$(( ${total[$fs_b]:-0} + SP_BOOT ))
 
-    say "Speicherbedarf (geschätzt):" "Disk space needed (estimate):"
+    say "Disk space needed (estimate):"
     for row in "work|$WORK|$SP_WORK|$fs_w" "root|/usr|$root_need|$fs_r" "boot|/boot|$SP_BOOT|$fs_b"; do
         IFS='|' read -r label path need fs <<<"$row"
         case "$label" in
-            work) label=$(L "Download & Bau" "Download & build") ;;
-            root) label=$(L "Installation" "Installation") ;;
+            work) label=$(t "Download & build") ;;
+            root) label=$(t "Installation") ;;
             boot) label="/boot" ;;
         esac
         local free state
         free=$(free_mb_of "$path")
-        if [ "${total[$fs]}" -le "${free:-0}" ]; then state=$(L "ok" "ok")
-        else state=$(L "ZU WENIG PLATZ" "NOT ENOUGH SPACE"); ok=1; fi
-        printf '  %-18s ~%-10s %s: %-10s %s  (%s)\n' "$label" "$(gb "$need")" "$(L "frei" "free")" \
+        if [ "${total[$fs]}" -le "${free:-0}" ]; then state=$(t "ok")
+        else state=$(t "NOT ENOUGH SPACE"); ok=1; fi
+        printf '  %-18s ~%-10s %s: %-10s %s  (%s)\n' "$label" "$(gb "$need")" "$(t "free")" \
             "$(gb "${free:-0}")" "$state" "$path"
     done
     if [ "$fs_w" = "$fs_r" ] || [ "$fs_r" = "$fs_b" ] || [ "$fs_w" = "$fs_b" ]; then
-        info "  (Liegen mehrere Bereiche auf demselben Dateisystem, wird ihr Bedarf zusammengezählt.)" \
-             "  (Areas on the same file system are added up.)"
+        info "  (Areas on the same file system are added up.)"
     fi
     return $ok
 }
@@ -1474,7 +1473,7 @@ fetch_releases() {
     local t
     for t in curl jq; do
         if ! command -v "$t" >/dev/null 2>&1; then
-            info "Installiere $t..." "Installing $t..."
+            info 'Installing ${t}...'
             sudo apt-get install -y "$t" >/dev/null
         fi
     done
@@ -1482,35 +1481,35 @@ fetch_releases() {
     # noch nicht - deshalb bis zu NET_WAIT Sekunden auf die Verbindung warten.
     local start=$SECONDS announced=false
     until RELEASES_JSON=$(curl -fsSL --connect-timeout 5 --max-time 20 https://www.kernel.org/releases.json 2>/dev/null) \
-          && jq -e '.releases | length > 0' >/dev/null 2>&1 <<<"$RELEASES_JSON"; do
+          && printf '%s' "$RELEASES_JSON" | jq -e '.releases | length > 0' >/dev/null 2>&1; do
         if [ $((SECONDS - start)) -ge "$NET_WAIT" ]; then
-            die "kernel.org ist auch nach $NET_WAIT Sekunden nicht erreichbar. Bitte Netzwerkverbindung prüfen." \
-                "kernel.org is still not reachable after $NET_WAIT seconds. Please check your network connection."
+            die 'kernel.org is still not reachable after ${NET_WAIT} seconds. Please check your network connection.'
         fi
         if [ "$announced" = false ]; then
             announced=true
-            info "kernel.org ist nicht erreichbar - warte auf die Netzwerkverbindung (bis zu $NET_WAIT Sekunden)..." \
-                 "kernel.org is not reachable - waiting for the network connection (up to $NET_WAIT seconds)..."
+            info 'kernel.org is not reachable - waiting for the network connection (up to ${NET_WAIT} seconds)...'
         fi
         sleep 3
     done
-    if [ "$announced" = true ]; then ok "Netzwerkverbindung steht." "Network connection is up."; fi
+    if [ "$announced" = true ]; then
+        ok "Network connection is up."
+    fi
 }
 
 list_kernels() {
     local v tag
-    say "Installierte Kernel:" "Installed kernels:"
+    say "Installed kernels:"
     case "$(running_kind)" in
-        container) printf '  %-32s [%s]\n' "$(uname -r)" "$(L "Host-Kernel (Container), aktiv" "host kernel (container), running")" ;;
-        external) [ -e "/boot/vmlinuz-$(uname -r)" ] || printf '  %-32s [%s]\n' "$(uname -r)" "$(L "nicht in /boot, aktiv" "not in /boot, running")" ;;
+        container) printf '  %-32s [%s]\n' "$(uname -r)" "$(t "host kernel (container), running")" ;;
+        external) [ -e "/boot/vmlinuz-$(uname -r)" ] || printf '  %-32s [%s]\n' "$(uname -r)" "$(t "not in /boot, running")" ;;
     esac
     while IFS= read -r v; do
         if is_custom_kernel "$v"; then tag="custom"; else tag="stock"; fi
-        [ "$v" != "$(uname -r)" ] || tag="$tag, $(L "aktiv" "running")"
+        [ "$v" != "$(uname -r)" ] || tag="$tag, $(t "running")"
         printf '  %-32s [%s]\n' "$v" "$tag"
     done < <(installed_kernels)
     echo
-    say "Verfügbar auf kernel.org:" "Available on kernel.org:"
+    say "Available on kernel.org:"
     fetch_releases
     jq -r '.releases[] | select(.moniker != "linux-next") | "  \(.version)\t[\(.moniker)]\(if .iseol then " EOL" else "" end)"' <<<"$RELEASES_JSON" | expand -t 34
 }
@@ -1518,6 +1517,15 @@ list_kernels() {
 # ==============================================================================
 # LOGIK-PHASE
 # ==============================================================================
+
+# Versions before the translation catalogs did not install them. An installed
+# copy without catalogs fetches them once per version, so that the messages stay
+# in the user's language after an automatic update.
+if [ -z "$LOCALE_DIR" ] && [ "$PIPED" = false ] && [ "$MODE" != autostart ]    && [ "$SELF_DIR" = "$HOME/.scripts" ] && [ ! -f "$STATE_DIR/catalogs-$SCRIPT_VERSION" ]    && command -v gettext >/dev/null 2>&1; then
+    install_catalogs
+    mkdir -p "$STATE_DIR" && touch "$STATE_DIR/catalogs-$SCRIPT_VERSION"
+    find_locale_dir
+fi
 
 case "$MODE" in
     autostart) autostart_resume; exit 0 ;;
@@ -1543,7 +1551,7 @@ if [ "$RESUMED_FROM_REBOOT" = true ]; then
 elif resume_armed; then
     # Ein früherer Lauf wurde vor dem Neustart abgebrochen: Autostart-Eintrag und
     # der einmalige GRUB-Booteintrag würden sonst beim nächsten Start zuschlagen.
-    info "Entferne Reste eines abgebrochenen Neustart-Vorgangs..." "Removing leftovers of an aborted reboot sequence..."
+    info "Removing leftovers of an aborted reboot sequence..."
     cancel_pending_resume
 fi
 
@@ -1554,8 +1562,7 @@ if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NO_REBOOT" = false ] && [ "$(runnin
     NEED_REBOOT=true
 fi
 if in_container; then
-    info "Container erkannt: Der laufende Kernel $(uname -r) gehört zum Host. Hier gebaute Kernel startet dieser Container nicht." \
-         "Container detected: the running kernel $(uname -r) belongs to the host. Kernels built here are not booted by this container."
+    info 'Container detected: the running kernel ${running} belongs to the host. Kernels built here are not booted by this container.' running="$(uname -r)"
 fi
 
 if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NEED_REBOOT" = false ]; then
@@ -1566,15 +1573,14 @@ if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NEED_REBOOT" = false ]; then
 fi
 
 if [ "$NEED_REBOOT" = true ]; then
-    info "Ein Sicherheits-Neustart ist nötig. Vorher werden alle Downloads erledigt, damit der Bau danach auch ohne Netzwerk weiterläuft." \
-         "A safety reboot is needed. All downloads are done first, so the build continues afterwards even without a network."
+    info "A safety reboot is needed. All downloads are done first, so the build continues afterwards even without a network."
 fi
 
 # ==============================================================================
 # AB HIER ERST: Netzwertraffic & Kompilier-Infrastruktur
 # ==============================================================================
 
-stage 1 "Version ermitteln & Abhängigkeiten" "Resolve version & dependencies"
+stage 1 "Resolve version & dependencies"
 
 valid_kernel_version() { [[ $1 =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-rc[0-9]+)?$ ]]; }
 kernel_present() { # $1 = Release
@@ -1598,11 +1604,10 @@ esac
 
 # Eine fest vorgegebene, bereits heruntergeladene Version braucht kein Netzwerk
 if [ "$EXPLICIT_VERSION" = true ] && [ "$PF_VERSION" = "$KERNEL_VERSION" ] && [ -n "$PF_URL" ] && [ -f "$WORK/${PF_URL##*/}" ]; then
-    ok "Kernel-Quellen $KERNEL_VERSION liegen bereits vor - kein Netzwerk nötig." \
-       "Kernel sources $KERNEL_VERSION are already present - no network needed."
+    ok 'Kernel sources ${KERNEL_VERSION} are already present - no network needed.'
 else
     if [ "$DRY_RUN" = true ] && ! { command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; }; then
-        die "Für --dry-run werden curl und jq benötigt." "--dry-run needs curl and jq."
+        die "--dry-run needs curl and jq."
     fi
     fetch_releases
 fi
@@ -1613,24 +1618,24 @@ case "$MANUAL_KERNEL_VERSION" in
     mainline|rc) KERNEL_VERSION=$(jq -r 'first(.releases[] | select(.moniker=="mainline") | .version)' <<<"$RELEASES_JSON") ;;
 esac
 
-valid_kernel_version "$KERNEL_VERSION" || die "Ungültige Kernel-Version: $KERNEL_VERSION" "Invalid kernel version: $KERNEL_VERSION"
+valid_kernel_version "$KERNEL_VERSION" || die 'Invalid kernel version: ${KERNEL_VERSION}'
 
 if kernel_present "$(expected_release "$KERNEL_VERSION")"; then
-    info "Kernel $KERNEL_VERSION ist bereits gebaut/installiert!" "Kernel $KERNEL_VERSION is already built/installed!"
+    info 'Kernel ${KERNEL_VERSION} is already built/installed!'
     if [ "$EXPLICIT_VERSION" = true ]; then
-        ask_yn "$(L "Trotzdem neu bauen?" "Rebuild anyway?")" y || exit 0
+        ask_yn "$(t "Rebuild anyway?")" y || exit 0
     elif [ "$ASSUME_YES" = true ] || [ ! -t 0 ]; then
-        ok "Das System ist aktuell - nichts zu tun." "The system is up to date - nothing to do."
+        ok "The system is up to date - nothing to do."
         marker "uptodate"
         exit 0
     else
-        say "Wähle eine alternative Version oder tippe eine ein:" "Select an alternative version or type one manually:"
+        say "Select an alternative version or type one manually:"
         mapfile -t ALTS < <(jq -r --arg cur "$KERNEL_VERSION" \
             '[.releases[] | select(.moniker=="stable" or .moniker=="longterm" or .moniker=="mainline") | select(.version != $cur)][:5][] | "\(.version) \(.moniker)"' <<<"$RELEASES_JSON")
         for i in "${!ALTS[@]}"; do printf '  [%s] %-12s (%s)\n' "$((i+1))" "${ALTS[$i]%% *}" "${ALTS[$i]##* }"; done
-        echo "  [r] $(L "$KERNEL_VERSION neu bauen" "Rebuild $KERNEL_VERSION")"
-        echo "  [q] $(L "Abbrechen" "Quit")"
-        read -r -p "$(L "Auswahl oder Version (z.B. 6.12.1)" "Selection or version (e.g. 6.12.1)"): " choice
+        echo "  [r] $(t 'Rebuild ${KERNEL_VERSION}')"
+        echo "  [q] $(t "Quit")"
+        read -r -p "$(t "Selection or version (e.g. 6.12.1)"): " choice
         case "$choice" in
             q|Q|"") exit 0 ;;
             r|R) ;;
@@ -1641,7 +1646,7 @@ if kernel_present "$(expected_release "$KERNEL_VERSION")"; then
                     KERNEL_VERSION="$choice"
                 fi ;;
         esac
-        valid_kernel_version "$KERNEL_VERSION" || die "Ungültige Kernel-Version: $KERNEL_VERSION" "Invalid kernel version: $KERNEL_VERSION"
+        valid_kernel_version "$KERNEL_VERSION" || die 'Invalid kernel version: ${KERNEL_VERSION}'
     fi
 fi
 
@@ -1660,7 +1665,7 @@ if [ -z "$DL_URL" ]; then
     fi
 fi
 TARBALL="${DL_URL##*/}"
-say "Nutze Version: $KERNEL_VERSION  ->  $EXPECT_REL" "Using version: $KERNEL_VERSION  ->  $EXPECT_REL"
+say 'Using version: ${KERNEL_VERSION}  ->  ${EXPECT_REL}'
 
 # --- Speicherbedarf ---
 find_debs "$EXPECT_REL"
@@ -1670,27 +1675,24 @@ SPACE_OK=true
 space_report "$PREBUILT" || SPACE_OK=false
 
 if [ "$DRY_RUN" = true ]; then
-    say "Download: $DL_URL" "Download: $DL_URL"
+    say 'Download: ${DL_URL}'
     if [[ $DL_URL == "$KERNEL_ORG_BASE"/* ]]; then
-        say "Download-Server (in dieser Reihenfolge): $(mirror_candidates | paste -sd' ')" \
-            "Download servers (in this order): $(mirror_candidates | paste -sd' ')"
+        say 'Download servers (in this order): ${servers}' servers="$(mirror_candidates | paste -sd' ')"
     fi
-    say "Build-Verzeichnis: $WORK (make -j$CPUCORES bindeb-pkg)" "Build directory: $WORK (make -j$CPUCORES bindeb-pkg)"
+    say 'Build directory: ${WORK} (make -j${CPUCORES} bindeb-pkg)'
     if [ "$NEED_REBOOT" = true ]; then
-        say "Danach Sicherheits-Neustart:" "Then safety reboot:"
+        say "Then safety reboot:"
         SKIP_BUILD=false
         handle_one_time_reboot
     fi
-    ok "Dry-Run beendet - es wurde nichts verändert." "Dry run finished - nothing was changed."
+    ok "Dry run finished - nothing was changed."
     exit 0
 fi
 
 if [ "$SPACE_OK" = false ] && [ "$IGNORE_SPACE" = false ]; then
-    err "Für dieses Kernel-Upgrade ist voraussichtlich nicht genug Speicherplatz frei." \
-        "There is probably not enough free disk space for this kernel upgrade."
-    info "Tipp: Mit --build-dir (oder in der GUI) einen Bauordner auf einem größeren Laufwerk wählen." \
-         "Tip: choose a build folder on a larger drive with --build-dir (or in the GUI)."
-    ask_yn "$(L "Trotzdem fortfahren?" "Continue anyway?")" n || exit 1
+    err "There is probably not enough free disk space for this kernel upgrade."
+    info "Tip: choose a build folder on a larger drive with --build-dir (or in the GUI)."
+    ask_yn "$(t "Continue anyway?")" n || exit 1
 fi
 
 # --- Build-Verzeichnis ---
@@ -1701,25 +1703,22 @@ if [ "$WORK" = "$DEFAULT_WORK" ] && [ -f "$LEGACY_WORK/$WORK_MARKER" ] && [ ! -e
     mv "$LEGACY_WORK" "$WORK"
 fi
 if [ -e "$WORK" ] && [ ! -d "$WORK" ]; then
-    die "$WORK ist eine Datei und kann nicht als Bauordner dienen. Bitte einen anderen Bauordner wählen (--build-dir)." \
-        "$WORK is a file and cannot be used as build folder. Please choose another build folder (--build-dir)."
+    die '${WORK} is a file and cannot be used as build folder. Please choose another build folder (--build-dir).'
 fi
 if [ -d "$WORK" ] && [ ! -f "$WORK/$WORK_MARKER" ] && [ -n "$(ls -A "$WORK")" ]; then
-    die "$WORK existiert bereits und gehört nicht zu kernel_upgrade. Bitte einen anderen Bauordner wählen (--build-dir)." \
-        "$WORK already exists and does not belong to kernel_upgrade. Please choose another build folder (--build-dir)."
+    die '${WORK} already exists and does not belong to kernel_upgrade. Please choose another build folder (--build-dir).'
 fi
-mkdir -p "$WORK" || die "Bauordner $WORK kann nicht angelegt werden." "Cannot create build folder $WORK."
+mkdir -p "$WORK" || die 'Cannot create build folder ${WORK}.'
 touch "$WORK/$WORK_MARKER"
 
 SKIP_BUILD=false
 if [ "$PREBUILT" = true ]; then
-    info "Fertige Kernel-Pakete für $EXPECT_REL gefunden." "Found finished kernel packages for $EXPECT_REL."
-    if [ "$INSTALL_ONLY" = true ] || ask_yn "$(L "Build überspringen und nur installieren & signieren?" "Skip build and only install & sign?")" y; then
+    info 'Found finished kernel packages for ${EXPECT_REL}.'
+    if [ "$INSTALL_ONLY" = true ] || ask_yn "$(t "Skip build and only install & sign?")" y; then
         SKIP_BUILD=true
     fi
 elif [ "$INSTALL_ONLY" = true ]; then
-    die "--install-only: keine fertigen Pakete für $EXPECT_REL in $WORK gefunden." \
-        "--install-only: no finished packages for $EXPECT_REL found in $WORK."
+    die '--install-only: no finished packages for ${EXPECT_REL} found in ${WORK}.'
 fi
 
 KREL="$EXPECT_REL"
@@ -1731,7 +1730,7 @@ download_source() {
     local want="" got base url used="" rel host
     if [ -f "$WORK/$TARBALL" ] && [ "$PF_VERSION" = "$KERNEL_VERSION" ] && [ "$PF_URL" = "$DL_URL" ]; then
         if [ -z "$PF_SHA" ] || [ "$(sha256sum "$WORK/$TARBALL" | cut -d' ' -f1)" = "$PF_SHA" ]; then
-            ok "$TARBALL liegt bereits vor und ist geprüft." "$TARBALL is already present and verified."
+            ok '${TARBALL} is already present and verified.'
             return 0
         fi
     fi
@@ -1745,25 +1744,24 @@ download_source() {
             url="$base/$rel"
             host="${base#*://}"; host="${host%%/*}"
             if [ "$base" != "$KERNEL_ORG_BASE" ] && ! mirror_has_file "$url"; then
-                info "Spiegel $host nicht nutzbar - versuche den nächsten." "Mirror $host not usable - trying the next one."
+                info 'Mirror ${host} not usable - trying the next one.'
                 continue
             fi
-            say "Download von: ${url%/*}/" "Downloading from: ${url%/*}/"
+            say 'Downloading from: ${url}/' url="${url%/*}"
             if wget -c -q --show-progress -P "$WORK" "$url"; then used="$base"; break; fi
-            err "Download von $base fehlgeschlagen." "Download from $base failed."
+            err 'Download from ${base} failed.'
         done < <(mirror_candidates)
-        [ -n "$used" ] || die "Kernel-Quellen konnten von keinem Server geladen werden." "Kernel sources could not be downloaded from any server."
+        [ -n "$used" ] || die "Kernel sources could not be downloaded from any server."
         want=$(kernel_org_checksum "$used")
         if [ -n "$want" ]; then
             got=$(sha256sum "$WORK/$TARBALL" | cut -d' ' -f1)
             if [ "$want" != "$got" ]; then
                 rm -f -- "${WORK:?}/${TARBALL:?}"
-                die "Prüfsumme von $TARBALL stimmt nicht! Datei gelöscht - bitte erneut starten." \
-                    "Checksum mismatch for $TARBALL! File deleted - please run again."
+                die 'Checksum mismatch for ${TARBALL}! File deleted - please run again.'
             fi
-            ok "SHA256-Prüfsumme stimmt." "SHA256 checksum verified."
+            ok "SHA256 checksum verified."
         else
-            info "Keine Prüfsumme für $TARBALL gefunden - überspringe Prüfung." "No checksum found for $TARBALL - skipping verification."
+            info 'No checksum found for ${TARBALL} - skipping verification.'
         fi
     else
         # z. B. rc-Versionen von git.kernel.org: dafür gibt es keine Spiegel
@@ -1774,7 +1772,7 @@ download_source() {
 }
 
 if [ "$SKIP_BUILD" = false ]; then
-    info "Installiere Abhängigkeiten..." "Installing dependencies..."
+    info "Installing dependencies..."
     REQ_PKGS=(build-essential bc bison flex libssl-dev libelf-dev libdw-dev dwarves fakeroot dpkg-dev debhelper
               kmod cpio rsync zstd xz-utils gawk python3 git patch patchutils libncurses-dev openssl
               sbsigntool mokutil jq curl wget ca-certificates dkms libudev-dev libpci-dev libiberty-dev
@@ -1786,20 +1784,20 @@ if [ "$SKIP_BUILD" = false ]; then
         if apt-cache show "$p" >/dev/null 2>&1; then
             TO_INSTALL+=("$p")
         else
-            info "Paket $p ist in den Paketquellen nicht verfügbar - übersprungen." "Package $p is not available in the repositories - skipped."
+            info 'Package ${p} is not available in the repositories - skipped.'
         fi
     done
     if [ "${#TO_INSTALL[@]}" -gt 0 ]; then
-        say "  ${TO_INSTALL[*]}"
+        printf '%b  %s%b\n' "$BWHITE" "${TO_INSTALL[*]}" "$NC"
         sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${TO_INSTALL[@]}" > /dev/null \
-            || die "Fehler: Abhängigkeiten konnten nicht installiert werden." "Error: dependencies could not be installed."
+            || die "Error: dependencies could not be installed."
     fi
     for t in gcc make bc bison flex fakeroot dpkg-buildpackage wget tar; do
-        command -v "$t" >/dev/null 2>&1 || die "Fehler: Benötigtes Werkzeug fehlt: $t" "Error: required tool missing: $t"
+        command -v "$t" >/dev/null 2>&1 || die 'Error: required tool missing: ${t}'
     done
 
     # --- Download ---
-    stage 2 "Kernel-Quellen herunterladen" "Download kernel sources"
+    stage 2 "Download kernel sources"
     # Alles außer dem passenden Tarball stammt aus früheren Läufen
     find "$WORK" -mindepth 1 -maxdepth 1 ! -name "$WORK_MARKER" ! -name "$TARBALL" ! -name .prefetch -exec rm -rf {} +
     download_source
@@ -1813,28 +1811,28 @@ if [ "$NEED_REBOOT" = true ]; then
 fi
 
 if [ "$SKIP_BUILD" = false ]; then
-    info "Entpacke $TARBALL..." "Extracting $TARBALL..."
+    info 'Extracting ${TARBALL}...'
     tar -xf "$WORK/$TARBALL" -C "$WORK"
     SRC_DIR="$WORK/linux-${KERNEL_VERSION}"
-    [ -d "$SRC_DIR" ] || die "Quellverzeichnis $SRC_DIR fehlt nach dem Entpacken." "Source directory $SRC_DIR missing after extraction."
+    [ -d "$SRC_DIR" ] || die 'Source directory ${SRC_DIR} missing after extraction.'
     cd "$SRC_DIR"
 
     # --- Konfiguration ---
-    stage 3 "Kernel konfigurieren" "Configure kernel"
+    stage 3 "Configure kernel"
     # Basis ist immer die Konfiguration des Distributions-Kernels
     BASE_CONFIG=$(base_config_path)
     if [ -n "$BASE_CONFIG" ]; then
-        say "Basis-Konfiguration: $BASE_CONFIG" "Base configuration: $BASE_CONFIG"
+        say 'Base configuration: ${BASE_CONFIG}'
         cp "$BASE_CONFIG" .config
     elif [ -f /proc/config.gz ]; then
         zcat /proc/config.gz > .config
     else
-        die "Keine Kernel-Konfiguration als Basis gefunden." "No kernel configuration found to start from."
+        die "No kernel configuration found to start from."
     fi
     make olddefconfig
 
     if [ -f "$USER_FRAGMENT" ]; then
-        say "Nutze eigenes Fragment: $USER_FRAGMENT" "Using custom fragment: $USER_FRAGMENT"
+        say 'Using custom fragment: ${USER_FRAGMENT}'
         cp "$USER_FRAGMENT" .config-fragment
     else
         cat > .config-fragment <<EOF
@@ -1873,10 +1871,10 @@ EOF
     fi
 
     # --- Build ---
-    stage 4 "Kernel $KREL kompilieren (-j$CPUCORES)" "Compile kernel $KREL (-j$CPUCORES)"
+    stage 4 'Compile kernel ${KREL} (-j${CPUCORES})'
     SECONDS=0
     if ! nice make -j"$CPUCORES" bindeb-pkg 2>&1 | tee "$WORK/build.log"; then
-        err "Build fehlgeschlagen. Vollständiges Protokoll: $WORK/build.log" "Build failed. Full log: $WORK/build.log"
+        err 'Build failed. Full log: ${WORK}/build.log'
         grep -nE '(error:|Error [0-9]+|\*\*\*)' "$WORK/build.log" | tail -n 15 >&2 || true
         exit 1
     fi
@@ -1887,10 +1885,10 @@ EOF
     find_debs "$KREL"
 fi
 
-[ -n "$DEB_IMAGE" ] || die "Kein Kernel-Paket für $KREL in $WORK gefunden." "No kernel package for $KREL found in $WORK."
+[ -n "$DEB_IMAGE" ] || die 'No kernel package for ${KREL} found in ${WORK}.'
 
 # --- Installation ---
-stage 5 "Kernel installieren" "Install kernel"
+stage 5 "Install kernel"
 SIGNING=false
 if is_efi || [ -f "$MOK_PRIV" ]; then
     command -v sbsign >/dev/null 2>&1 || sudo apt-get install -y sbsigntool mokutil >/dev/null
@@ -1898,7 +1896,7 @@ if is_efi || [ -f "$MOK_PRIV" ]; then
     manage_autosign
     SIGNING=true
 else
-    info "Kein UEFI-System - Signierung wird übersprungen." "Not a UEFI system - skipping signing."
+    info "Not a UEFI system - skipping signing."
 fi
 
 # linux-libc-dev wird bewusst NICHT installiert: es würde das Paket der Distribution ersetzen.
@@ -1907,34 +1905,33 @@ DEBS=("$DEB_IMAGE")
 if [ "$WITH_DBG" = true ] && [ -n "$DEB_DBG" ]; then DEBS+=("$DEB_DBG"); fi
 sudo dpkg -i "${DEBS[@]}"
 
-stage 6 "Kernel signieren" "Sign kernel"
+stage 6 "Sign kernel"
 if [ "$SIGNING" = true ]; then
     sign_kernel "$KREL"
 else
-    info "Übersprungen." "Skipped."
+    info "Skipped."
 fi
 
 # --- Aufräumen ---
-stage 7 "Aufräumen" "Clean up"
+stage 7 "Clean up"
 ensure_boot_default "$KREL"
 if [ "$KEEP_SOURCE" = false ]; then
     find "$WORK" -mindepth 1 -maxdepth 1 -type d -name 'linux-*' -exec rm -rf {} +
     rm -f "${WORK:?}"/linux-*.tar.* "${WORK:?}"/linux-libc-dev_*.deb "${WORK:?}"/linux-upstream_* "${WORK:?}/.prefetch"
     if [ "$WITH_DBG" = false ]; then rm -f "$WORK"/linux-image-*-dbg_*.deb; fi
-    ok "Quellbaum entfernt. Pakete liegen in $WORK." "Source tree removed. Packages are in $WORK."
+    ok 'Source tree removed. Packages are in ${WORK}.'
 fi
 clean_legacy_artifacts
 
 echo
-ok "Kernel Upgrade erfolgreich abgeschlossen!" "Kernel upgrade completed successfully!"
-say "Installiert: $KREL" "Installed: $KREL"
+ok "Kernel upgrade completed successfully!"
+say 'Installed: ${KREL}'
 if [ "$BUILD_SECONDS" -gt 0 ]; then
-    say "Build-Dauer: $((BUILD_SECONDS / 60)) min $((BUILD_SECONDS % 60)) s" "Build time: $((BUILD_SECONDS / 60)) min $((BUILD_SECONDS % 60)) s"
+    say 'Build time: ${mins} min ${secs} s' mins="$((BUILD_SECONDS / 60))" secs="$((BUILD_SECONDS % 60))"
 fi
 if [ "$MOK_PENDING" = true ]; then
-    info "WICHTIG: Beim nächsten Neustart im blauen MOK-Manager 'Enroll MOK' wählen und das Einmal-Passwort eingeben!" \
-         "IMPORTANT: on the next reboot select 'Enroll MOK' in the blue MOK manager and enter the one-time password!"
+    info "IMPORTANT: on the next reboot select 'Enroll MOK' in the blue MOK manager and enter the one-time password!"
     marker "mok-pending"
 fi
-info "Starte das System neu, um den neuen Kernel zu nutzen." "Reboot the system to use the new kernel."
+info "Reboot the system to use the new kernel."
 marker "done $KREL"

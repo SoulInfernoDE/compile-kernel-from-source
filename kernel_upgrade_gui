@@ -7,6 +7,8 @@ so sudo, mokutil and every other prompt keep working exactly as in a shell.
 """
 
 import codecs
+import gettext
+import locale
 import fcntl
 import json
 import os
@@ -70,13 +72,18 @@ SETTING_DEFAULTS = {
     "MIRROR": "auto",          # auto = a mirror in China on Chinese systems, otherwise kernel.org
 }
 
+def N_(message):
+    """Mark a message for the catalog; it is translated later where it is shown."""
+    return message
+
+
 # Download servers offered in the GUI; the script knows the same names.
 MIRRORS = [
-    ("auto", "Automatisch", "Automatic"),
-    ("kernel.org", "kernel.org", "kernel.org"),
-    ("tuna", "TUNA (Tsinghua, China)", "TUNA (Tsinghua, China)"),
-    ("ustc", "USTC (China)", "USTC (China)"),
-    ("aliyun", "Aliyun (China)", "Aliyun (China)"),
+    ("auto", N_("Automatic")),
+    ("kernel.org", "kernel.org"),
+    ("tuna", "TUNA (Tsinghua, China)"),
+    ("ustc", "USTC (China)"),
+    ("aliyun", "Aliyun (China)"),
 ]
 
 
@@ -119,15 +126,28 @@ def save_settings(values):
 
 def fmt_gb(mb):
     text = f"{mb / 1024:.1f}"
-    return (text.replace(".", ",") if GERMAN else text) + " GB"
+    return text.replace(".", locale.localeconv()["decimal_point"] or ".") + " GB"
 
-_LANG = os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or ""
-GERMAN = _LANG.startswith("de")
+def _load_translation():
+    """Messages are English; translations come from the same gettext catalog as the script."""
+    dirs = [os.path.join(HERE, "locale"),
+            os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "locale")]
+    for directory in dirs:
+        translation = gettext.translation("kernel_upgrade", directory, fallback=True)
+        if type(translation) is not gettext.NullTranslations:  # a catalog was found
+            return translation
+    return gettext.NullTranslations()
 
 
-def T(de, en):
-    """Pick the German or English text, matching the script's own language switch."""
-    return de if GERMAN else en
+try:
+    locale.setlocale(locale.LC_ALL, "")  # decimal separator of the user's locale
+except locale.Error:
+    pass
+
+
+_translation = _load_translation()
+_ = _translation.gettext
+C_ = _translation.pgettext  # message with a context, for words that mean different things
 
 
 def find_script():
@@ -139,7 +159,7 @@ def find_script():
 
 def expected_release(version, localversion):
     """7.2 -> 7.2.0-waydroid, 7.3-rc6 -> 7.3.0-rc6-waydroid (same as the script)."""
-    base, _, rc = version.partition("-")
+    base, _unused, rc = version.partition("-")
     if re.fullmatch(r"\d+\.\d+", base):
         base += ".0"
     return base + (f"-{rc}" if rc else "") + localversion
@@ -401,17 +421,17 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack = Adw.ViewStack()
         header = Adw.HeaderBar()
         header.set_title_widget(Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE))
-        refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=T("Aktualisieren", "Refresh"))
-        refresh.connect("clicked", lambda *_: self.refresh())
+        refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=_("Refresh"))
+        refresh.connect("clicked", lambda *_unused: self.refresh())
         header.pack_start(refresh)
         self.spinner = Gtk.Spinner()
         header.pack_start(self.spinner)
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=self._build_menu(),
-                                       tooltip_text=T("Menü", "Menu")))
+                                       tooltip_text=_("Menu")))
         self.update_button = Gtk.Button(visible=False)
         self.update_button.add_css_class("suggested-action")
         self.update_button.set_child(Adw.ButtonContent(icon_name="software-update-available-symbolic"))
-        self.update_button.connect("clicked", lambda *_: self._start_self_update())
+        self.update_button.connect("clicked", lambda *_unused: self._start_self_update())
         self.busy_widgets.append(self.update_button)
         header.pack_end(self.update_button)
         toolbar.add_top_bar(header)
@@ -425,7 +445,7 @@ class MainWindow(Adw.ApplicationWindow):
                                         "software-update-available-symbolic")
         self.stack.add_titled_with_icon(self._build_kernels_page(), "kernels", "Kernel",
                                         "drive-harddisk-symbolic")
-        self.stack.add_titled_with_icon(self._build_log_page(), "log", T("Protokoll", "Log"),
+        self.stack.add_titled_with_icon(self._build_log_page(), "log", _("Log"),
                                         "utilities-terminal-symbolic")
 
         self._add_actions()
@@ -441,24 +461,24 @@ class MainWindow(Adw.ApplicationWindow):
     def _build_menu(self):
         menu = Gio.Menu()
         tools = Gio.Menu()
-        tools.append(T("Skript && GUI systemweit installieren", "Install script && GUI system-wide"), "win.install-system")
-        tools.append(T("Nach Updates suchen", "Check for updates"), "win.check-update")
-        tools.append(T("Autosign-Hook entfernen", "Remove autosign hook"), "win.uninstall-autosign")
+        tools.append(_("Install script && GUI system-wide"), "win.install-system")
+        tools.append(_("Check for updates"), "win.check-update")
+        tools.append(_("Remove autosign hook"), "win.uninstall-autosign")
         menu.append_section(None, tools)
         about = Gio.Menu()
-        about.append(T("Projektseite öffnen", "Open project page"), "win.homepage")
-        about.append(T("Info zu Kernel Upgrade", "About Kernel Upgrade"), "win.about")
+        about.append(_("Open project page"), "win.homepage")
+        about.append(_("About Kernel Upgrade"), "win.about")
         menu.append_section(None, about)
         return menu
 
     def _add_actions(self):
         actions = {
-            "install-system": lambda *_: self.run_task(T("Systemweite Installation", "System-wide installation"),
+            "install-system": lambda *_unused: self.run_task(_("System-wide installation"),
                                                        ["--install-system", "--yes"]),
-            "check-update": lambda *_: self._check_for_update(manual=True),
-            "uninstall-autosign": lambda *_: self.run_task(T("Autosign-Hook entfernen", "Remove autosign hook"),
+            "check-update": lambda *_unused: self._check_for_update(manual=True),
+            "uninstall-autosign": lambda *_unused: self.run_task(_("Remove autosign hook"),
                                                            ["--uninstallautosign"]),
-            "homepage": lambda *_: Gtk.UriLauncher.new(PROJECT_URL).launch(self, None, None),
+            "homepage": lambda *_unused: Gtk.UriLauncher.new(PROJECT_URL).launch(self, None, None),
             "about": self._show_about,
         }
         for name, callback in actions.items():
@@ -466,7 +486,7 @@ class MainWindow(Adw.ApplicationWindow):
             action.connect("activate", callback)
             self.add_action(action)
 
-    def _show_about(self, *_):
+    def _show_about(self, *_unused):
         Adw.AboutDialog(
             application_name="Kernel Upgrade",
             application_icon="kernel_upgrade",
@@ -475,8 +495,7 @@ class MainWindow(Adw.ApplicationWindow):
             website=PROJECT_URL,
             issue_url=PROJECT_URL + "/issues",
             license_type=Gtk.License.MIT_X11,
-            comments=T("Mainline-Kernel kompilieren, installieren und für Secure Boot signieren.",
-                       "Compile, install and Secure Boot sign mainline Linux kernels."),
+            comments=_("Compile, install and Secure Boot sign mainline Linux kernels."),
         ).present(self)
 
     # --------------------------------------------------------- upgrade page
@@ -489,7 +508,7 @@ class MainWindow(Adw.ApplicationWindow):
         icon = Gtk.Image(icon_name="kernel_upgrade", pixel_size=96, valign=Gtk.Align.CENTER)
         hero.append(icon)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True, valign=Gtk.Align.CENTER)
-        caption = Gtk.Label(label=T("Laufender Kernel", "Running kernel"), xalign=0)
+        caption = Gtk.Label(label=_("Running kernel"), xalign=0)
         caption.add_css_class("ku-dim")
         self.hero_kernel = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         self.hero_kernel.add_css_class("ku-kernel")
@@ -508,63 +527,55 @@ class MainWindow(Adw.ApplicationWindow):
         hero_group.add(hero)
         page.add(hero_group)
 
-        target = Adw.PreferencesGroup(title=T("Zielversion", "Target version"))
-        self.version_row = Adw.ComboRow(title=T("Kernel-Version", "Kernel version"),
-                                        subtitle=T("Lade Versionen von kernel.org …", "Loading versions from kernel.org …"))
-        self.version_row.connect("notify::selected", lambda *_: self._update_hero())
-        self.custom_row = Adw.EntryRow(title=T("Eigene Version, z. B. 6.12.1", "Custom version, e.g. 6.12.1"), visible=False)
-        self.custom_row.connect("changed", lambda *_: self._update_hero())
+        target = Adw.PreferencesGroup(title=_("Target version"))
+        self.version_row = Adw.ComboRow(title=_("Kernel version"),
+                                        subtitle=_("Loading versions from kernel.org …"))
+        self.version_row.connect("notify::selected", lambda *_unused: self._update_hero())
+        self.custom_row = Adw.EntryRow(title=_("Custom version, e.g. 6.12.1"), visible=False)
+        self.custom_row.connect("changed", lambda *_unused: self._update_hero())
         target.add(self.version_row)
         target.add(self.custom_row)
         page.add(target)
 
-        opts = Adw.PreferencesGroup(title=T("Optionen", "Options"))
+        opts = Adw.PreferencesGroup(title=_("Options"))
         self.reboot_row = Adw.SwitchRow(
-            title=T("Sicherheits-Neustart mit Bereinigung", "Safety reboot with cleanup"),
-            subtitle=T("Startet einmalig in den Distributions-Kernel, entfernt alle alten Custom-Kernel und baut danach automatisch weiter.",
-                       "Reboots once into the distribution kernel, removes all old custom kernels and continues the build automatically."),
+            title=_("Safety reboot with cleanup"),
+            subtitle=_("Reboots once into the distribution kernel, removes all old custom kernels and continues the build automatically."),
             active=True)
         self.purge_row = Adw.SwitchRow(
-            title=T("Alte Custom-Kernel entfernen", "Remove old custom kernels"),
-            subtitle=T("Löscht frühere Eigenbau-Kernel samt Modulen, Headern und Build-Resten.",
-                       "Deletes earlier self-built kernels including modules, headers and build leftovers."))
+            title=_("Remove old custom kernels"),
+            subtitle=_("Deletes earlier self-built kernels including modules, headers and build leftovers."))
         self.orphan_row = Adw.SwitchRow(
-            title=T("Verwaiste Kernel-Pakete ebenfalls entfernen", "Also remove orphaned kernel packages"),
-            subtitle=T("Bei jeder Bereinigung: Header, Tools und Konfigurationsreste von Distributions-Kerneln, die nicht mehr installiert sind.",
-                       "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed."))
+            title=_("Also remove orphaned kernel packages"),
+            subtitle=_("With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed."))
         self.autosign_row = Adw.SwitchRow(
-            title=T("Autosign-Hook installieren", "Install autosign hook"),
-            subtitle=T("Signiert künftig jeden neu installierten Kernel automatisch.",
-                       "Automatically signs every newly installed kernel from now on."),
+            title=_("Install autosign hook"),
+            subtitle=_("Automatically signs every newly installed kernel from now on."),
             active=True)
         self.dbg_row = Adw.SwitchRow(
-            title=T("Debug-Paket installieren", "Install debug package"),
-            subtitle=T("Mehrere GB groß - nur für Kernel-Debugging nötig.", "Several GB - only needed for kernel debugging."))
+            title=_("Install debug package"),
+            subtitle=_("Several GB - only needed for kernel debugging."))
         self.keep_row = Adw.SwitchRow(
-            title=T("Quellbaum behalten", "Keep source tree"),
-            subtitle=T("Sonst wird er nach erfolgreichem Build gelöscht (spart bis zu 40 GB).",
-                       "Otherwise it is deleted after a successful build (saves up to 40 GB)."))
+            title=_("Keep source tree"),
+            subtitle=_("Otherwise it is deleted after a successful build (saves up to 40 GB)."))
         self.jobs_row = Adw.SpinRow.new_with_range(1, os.cpu_count() or 1, 1)
-        self.jobs_row.set_title(T("Parallele Build-Jobs", "Parallel build jobs"))
+        self.jobs_row.set_title(_("Parallel build jobs"))
         self.jobs_row.set_value(os.cpu_count() or 1)
-        self.builddir_row = Adw.ActionRow(title=T("Bauordner", "Build folder"))
+        self.builddir_row = Adw.ActionRow(title=_("Build folder"))
         self.builddir_row.add_prefix(Gtk.Image(icon_name="folder-symbolic"))
         self.builddir_reset = Gtk.Button(icon_name="edit-undo-symbolic", valign=Gtk.Align.CENTER,
-                                         tooltip_text=T("Standardordner verwenden", "Use the default folder"))
+                                         tooltip_text=_("Use the default folder"))
         self.builddir_reset.add_css_class("flat")
-        self.builddir_reset.connect("clicked", lambda *_: self._set_build_dir(""))
-        choose = Gtk.Button(label=T("Ändern …", "Change …"), valign=Gtk.Align.CENTER)
+        self.builddir_reset.connect("clicked", lambda *_unused: self._set_build_dir(""))
+        choose = Gtk.Button(label=_("Change …"), valign=Gtk.Align.CENTER)
         choose.connect("clicked", self._on_choose_build_dir)
         self.builddir_row.add_suffix(self.builddir_reset)
         self.builddir_row.add_suffix(choose)
         self.busy_widgets += [choose, self.builddir_reset]
         self.mirror_row = Adw.ComboRow(
-            title=T("Download-Server", "Download server"),
-            subtitle=T("Für die Kernel-Quellen. „Automatisch“ nutzt auf chinesischen Systemen einen Spiegel in China; "
-                       "die Prüfsumme kommt immer von kernel.org.",
-                       "For the kernel sources. “Automatic” uses a mirror in China on Chinese systems; "
-                       "the checksum always comes from kernel.org."),
-            model=Gtk.StringList.new([T(de, en) for _key, de, en in MIRRORS]))
+            title=_("Download server"),
+            subtitle=_("For the kernel sources. “Automatic” uses a mirror in China on Chinese systems; the checksum always comes from kernel.org."),
+            model=Gtk.StringList.new([_(label) for _key, label in MIRRORS]))
         for row in (self.reboot_row, self.purge_row, self.orphan_row, self.autosign_row, self.dbg_row,
                     self.keep_row, self.jobs_row, self.builddir_row, self.mirror_row):
             opts.add(row)
@@ -576,24 +587,23 @@ class MainWindow(Adw.ApplicationWindow):
         self.mirror_row.connect("notify::selected", self._on_option_changed)
 
         self.space_group = Adw.PreferencesGroup(
-            title=T("Speicherbedarf (geschätzt)", "Disk space needed (estimate)"),
-            description=T("Für Download, Bau und Installation. Bereiche auf demselben Laufwerk werden zusammengezählt.",
-                          "For download, build and installation. Areas on the same drive are added up."))
+            title=_("Disk space needed (estimate)"),
+            description=_("For download, build and installation. Areas on the same drive are added up."))
         self.space_rows = {
-            "work": self._status_row(self.space_group, T("Download & Bau", "Download & build"), "folder-download-symbolic"),
-            "root": self._status_row(self.space_group, T("Installation", "Installation"), "drive-harddisk-symbolic"),
+            "work": self._status_row(self.space_group, _("Download & build"), "folder-download-symbolic"),
+            "root": self._status_row(self.space_group, _("Installation"), "drive-harddisk-symbolic"),
             "boot": self._status_row(self.space_group, "/boot", "drive-harddisk-system-symbolic"),
         }
         page.add(self.space_group)
 
         system = Adw.PreferencesGroup(title="System")
         self.sb_row = self._status_row(system, "Secure Boot", "security-high-symbolic")
-        self.mok_row = self._status_row(system, T("MOK-Schlüssel", "MOK key"), "dialog-password-symbolic")
-        self.hook_row = self._status_row(system, T("Autosign-Hook", "Autosign hook"), "emblem-system-symbolic")
+        self.mok_row = self._status_row(system, _("MOK key"), "dialog-password-symbolic")
+        self.hook_row = self._status_row(system, _("Autosign hook"), "emblem-system-symbolic")
         self.hook_button = Gtk.Button(valign=Gtk.Align.CENTER)
         self.hook_button.add_css_class("flat")
-        self.hook_button.connect("clicked", lambda *_: self.run_task(
-            T("Autosign-Hook installieren", "Install autosign hook"), ["--installautosign", "--yes"]))
+        self.hook_button.connect("clicked", lambda *_unused: self.run_task(
+            _("Install autosign hook"), ["--installautosign", "--yes"]))
         self.hook_row.add_suffix(self.hook_button)
         self.busy_widgets.append(self.hook_button)
         self.libc_row = self._status_row(system, "linux-libc-dev", "dialog-warning-symbolic")
@@ -621,20 +631,17 @@ class MainWindow(Adw.ApplicationWindow):
     def _build_kernels_page(self):
         page = Adw.PreferencesPage()
         self.kernel_group = Adw.PreferencesGroup(
-            title=T("Installierte Kernel", "Installed kernels"),
-            description=T("Distributions-Kernel werden von dieser App nie verändert.",
-                          "Distribution kernels are never modified by this app."))
-        cleanup = Gtk.Button(label=T("Alles bereinigen", "Clean up everything"), valign=Gtk.Align.CENTER,
-                             tooltip_text=T("Entfernt alle Custom-Kernel außer dem laufenden sowie sämtliche Reste",
-                                            "Removes all custom kernels except the running one and all leftovers"))
+            title=_("Installed kernels"),
+            description=_("Distribution kernels are never modified by this app."))
+        cleanup = Gtk.Button(label=_("Clean up everything"), valign=Gtk.Align.CENTER,
+                             tooltip_text=_("Removes all custom kernels except the running one and all leftovers"))
         cleanup.connect("clicked", self._on_cleanup_clicked)
         self.busy_widgets.append(cleanup)
         self.kernel_group.set_header_suffix(cleanup)
         page.add(self.kernel_group)
         self.leftover_group = Adw.PreferencesGroup(
-            title=T("Reste ohne Kernel", "Leftovers without a kernel"),
-            description=T("Verwaiste Modul-, Header- oder Debug-Verzeichnisse früherer Builds.",
-                          "Orphaned module, header or debug directories of earlier builds."))
+            title=_("Leftovers without a kernel"),
+            description=_("Orphaned module, header or debug directories of earlier builds."))
         page.add(self.leftover_group)
         self._kernel_rows = []
         return page
@@ -648,20 +655,20 @@ class MainWindow(Adw.ApplicationWindow):
             version = kernel["version"]
             external = kernel.get("external")
             if external == "container":
-                kind = T("Host-Kernel (Container)", "Host kernel (container)")
+                kind = _("Host kernel (container)")
             elif external:
-                kind = T("Nicht in /boot installiert", "Not installed in /boot")
+                kind = _("Not installed in /boot")
             else:
-                kind = T("Custom-Build", "Custom build") if kernel["custom"] else T("Distribution", "Distribution")
-            row = Adw.ActionRow(title=version, subtitle=kind + (T(" · aktiv", " · running") if kernel["running"] else ""))
+                kind = _("Custom build") if kernel["custom"] else _("Distribution")
+            row = Adw.ActionRow(title=version, subtitle=kind + (_(" · running") if kernel["running"] else ""))
             row.add_prefix(Gtk.Image(icon_name="emblem-ok-symbolic" if kernel["running"] else "application-x-firmware-symbolic"))
             if kernel["custom"] and not external:
-                sign = self._row_button("document-edit-symbolic", T("Mit MOK signieren", "Sign with MOK"))
+                sign = self._row_button("document-edit-symbolic", _("Sign with MOK"))
                 sign.connect("clicked", lambda _b, v=version: self.run_task(
-                    T(f"Signiere {v}", f"Signing {v}"), ["--signonly", v, "--yes"]))
+                    _("Signing {v}").format(v=v), ["--signonly", v, "--yes"]))
                 row.add_suffix(sign)
                 if not kernel["running"]:
-                    remove = self._row_button("user-trash-symbolic", T("Entfernen", "Remove"))
+                    remove = self._row_button("user-trash-symbolic", _("Remove"))
                     remove.add_css_class("error")
                     remove.connect("clicked", lambda _b, v=version: self._confirm_remove(v))
                     row.add_suffix(remove)
@@ -671,11 +678,11 @@ class MainWindow(Adw.ApplicationWindow):
         leftovers = self.status.get("leftovers", [])
         self.leftover_group.set_visible(bool(leftovers))
         for version in leftovers:
-            row = Adw.ActionRow(title=version, subtitle=T("Kein Kernel-Image mehr vorhanden", "No kernel image present any more"))
+            row = Adw.ActionRow(title=version, subtitle=_("No kernel image present any more"))
             row.add_prefix(Gtk.Image(icon_name="dialog-warning-symbolic"))
-            remove = self._row_button("user-trash-symbolic", T("Entfernen", "Remove"))
+            remove = self._row_button("user-trash-symbolic", _("Remove"))
             remove.connect("clicked", lambda _b, v=version: self.run_task(
-                T(f"Entferne Reste von {v}", f"Removing leftovers of {v}"), ["--remove", v]))
+                _("Removing leftovers of {v}").format(v=v), ["--remove", v]))
             row.add_suffix(remove)
             self.leftover_group.add(row)
             self._kernel_rows.append((self.leftover_group, row))
@@ -693,15 +700,15 @@ class MainWindow(Adw.ApplicationWindow):
                       margin_top=18, margin_bottom=18, margin_start=18, margin_end=18)
         top = Gtk.Box(spacing=12)
         labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True)
-        self.stage_label = Gtk.Label(label=T("Bereit", "Ready"), xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        self.stage_label = Gtk.Label(label=_("Ready"), xalign=0, ellipsize=Pango.EllipsizeMode.END)
         self.stage_label.add_css_class("title-4")
         self.progress = Gtk.ProgressBar()
         labels.append(self.stage_label)
         labels.append(self.progress)
         top.append(labels)
-        self.cancel_button = Gtk.Button(label=T("Abbrechen", "Cancel"), valign=Gtk.Align.CENTER, sensitive=False)
+        self.cancel_button = Gtk.Button(label=_("Cancel"), valign=Gtk.Align.CENTER, sensitive=False)
         self.cancel_button.add_css_class("destructive-action")
-        self.cancel_button.connect("clicked", lambda *_: self.runner.interrupt())
+        self.cancel_button.connect("clicked", lambda *_unused: self.runner.interrupt())
         top.append(self.cancel_button)
         box.append(top)
 
@@ -711,7 +718,7 @@ class MainWindow(Adw.ApplicationWindow):
         bottom = Gtk.Box(spacing=8)
         self.input = Gtk.Entry(hexpand=True, sensitive=False)
         self.input.connect("activate", self._on_send)
-        self.send_button = Gtk.Button(label=T("Senden", "Send"), sensitive=False)
+        self.send_button = Gtk.Button(label=_("Send"), sensitive=False)
         self.send_button.connect("clicked", self._on_send)
         bottom.append(self.input)
         bottom.append(self.send_button)
@@ -719,7 +726,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._on_echo(True)
         return box
 
-    def _on_send(self, *_):
+    def _on_send(self, *_unused):
         self.runner.send_line(self.input.get_text())
         self.input.set_text("")
 
@@ -728,10 +735,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.input.set_visibility(echo)
         if echo:
             self.input.remove_css_class("ku-password")
-            self.input.set_placeholder_text(T("Eingabe an das Skript senden …", "Send input to the script …"))
+            self.input.set_placeholder_text(_("Send input to the script …"))
         else:
             self.input.add_css_class("ku-password")
-            self.input.set_placeholder_text(T("Passwort eingeben und Enter drücken", "Enter password and press Enter"))
+            self.input.set_placeholder_text(_("Enter password and press Enter"))
             self.stack.set_visible_child_name("log")
             self.input.grab_focus()
             self.present()
@@ -749,43 +756,40 @@ class MainWindow(Adw.ApplicationWindow):
             # Report what the script said, not the JSON parser's complaint
             lines = [re.sub(r"\x1b\[[0-9;]*m", "", l).strip() for l in proc.stderr.splitlines()]
             lines = [l for l in lines if l]
-            self._status_failed(lines[-1] if lines else T(f"keine Ausgabe (Code {proc.returncode})",
-                                                          f"no output (code {proc.returncode})"))
+            self._status_failed(lines[-1] if lines else _("no output (code {returncode})").format(returncode=proc.returncode))
             return
         st = self.status
 
         sb = st.get("secure_boot")
         self._set_status(self.sb_row, *{
-            "enabled": (T("Aktiv", "Enabled"), "success"),
-            "disabled": (T("Deaktiviert", "Disabled"), None),
-            "unsupported": (T("Kein UEFI", "No UEFI"), None),
-        }.get(sb, (T("Unbekannt", "Unknown"), None)))
+            "enabled": (_("Enabled"), "success"),
+            "disabled": (_("Disabled"), None),
+            "unsupported": (_("No UEFI"), None),
+        }.get(sb, (_("Unknown"), None)))
         self._set_status(self.mok_row, *{
-            "enrolled": (T("Registriert", "Enrolled"), "success"),
-            "pending": (T("Registrierung ausstehend", "Enrollment pending"), "warning"),
-            "present": (T("Vorhanden, nicht registriert", "Present, not enrolled"), "warning"),
-        }.get(st.get("mok"), (T("Nicht vorhanden", "Missing"), "warning" if sb == "enabled" else None)))
+            "enrolled": (_("Enrolled"), "success"),
+            "pending": (_("Enrollment pending"), "warning"),
+            "present": (_("Present, not enrolled"), "warning"),
+        }.get(st.get("mok"), (_("Missing"), "warning" if sb == "enabled" else None)))
         hook = st.get("autosign")
         self._set_status(self.hook_row, *{
-            "current": (T("Installiert", "Installed"), "success"),
-            "outdated": (T("Veraltet", "Outdated"), "warning"),
-        }.get(hook, (T("Nicht installiert", "Not installed"), None)))
+            "current": (_("Installed"), "success"),
+            "outdated": (_("Outdated"), "warning"),
+        }.get(hook, (_("Not installed"), None)))
         self.hook_button.set_visible(hook != "current")
-        self.hook_button.set_label(T("Aktualisieren", "Update") if hook == "outdated" else T("Installieren", "Install"))
+        self.hook_button.set_label(_("Update") if hook == "outdated" else _("Install"))
         self.autosign_row.set_visible(hook == "none" and sb != "unsupported")
         self.builddir_row.set_subtitle(st.get("work_dir", ""))
         self.builddir_reset.set_visible(bool(self.settings.get("BUILD_DIR")))
         self.libc_row.set_visible(bool(st.get("libc_dev_custom")))
-        self._set_status(self.libc_row, T("Aus Custom-Build", "From custom build"), "warning",
-                         T("Wird bei der Bereinigung auf die Distributions-Version zurückgesetzt.",
-                           "Will be restored to the distribution version during cleanup."))
+        self._set_status(self.libc_row, _("From custom build"), "warning",
+                         _("Will be restored to the distribution version during cleanup."))
 
         orphans = st.get("orphan_packages", 0)
         self.orphan_row.set_subtitle(
-            T("Bei jeder Bereinigung: Header, Tools und Konfigurationsreste von Distributions-Kerneln, die nicht mehr installiert sind.",
-              "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed.")
-            + (T(f" Aktuell gefunden: {orphans} Pakete.", f" Currently found: {orphans} packages.") if orphans
-               else T(" Aktuell keine gefunden.", " None found at the moment.")))
+            _("With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed.")
+            + (_(" Currently found: {orphans} packages.").format(orphans=orphans) if orphans
+               else _(" None found at the moment.")))
         self.reboot_row.set_visible(bool(st.get("running_custom")))
         self.jobs_row.set_range(1, st.get("cores", 1))
         self._sync_options()
@@ -796,7 +800,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ------------------------------------------------------------- settings
     def _status_failed(self, reason):
-        self.toast(T(f"Status konnte nicht gelesen werden: {reason}", f"Could not read status: {reason}"))
+        self.toast(_("Could not read status: {reason}").format(reason=reason))
         # The running kernel is known even without the script
         if not self.status:
             self.hero_kernel.set_label(os.uname().release)
@@ -813,9 +817,9 @@ class MainWindow(Adw.ApplicationWindow):
             self.keep_row.set_active(st["KEEP_SOURCE"] == "true")
             jobs = int(st["JOBS"]) if st["JOBS"].isdigit() else 0
             self.jobs_row.set_value(jobs if jobs > 0 else (os.cpu_count() or 1))
-            keys = [key for key, _de, _en in MIRRORS]
+            keys = [key for key, _label in MIRRORS]
             if st["MIRROR"] not in keys:  # a custom URL from the settings file
-                MIRRORS.append((st["MIRROR"], st["MIRROR"], st["MIRROR"]))
+                MIRRORS.append((st["MIRROR"], st["MIRROR"]))
                 self.mirror_row.get_model().append(st["MIRROR"])
                 keys.append(st["MIRROR"])
             self.mirror_row.set_selected(keys.index(st["MIRROR"]))
@@ -827,8 +831,7 @@ class MainWindow(Adw.ApplicationWindow):
         try:
             save_settings(self.settings)
         except OSError as exc:
-            self.toast(T(f"Einstellungen konnten nicht gespeichert werden: {exc}",
-                         f"Settings could not be saved: {exc}"))
+            self.toast(_("Settings could not be saved: {exc}").format(exc=exc))
 
     def _on_option_changed(self, row, _pspec):
         if self._applying:
@@ -862,8 +865,8 @@ class MainWindow(Adw.ApplicationWindow):
         finally:
             self._applying = False
 
-    def _on_choose_build_dir(self, *_):
-        dialog = Gtk.FileDialog(title=T("Bauordner wählen", "Choose build folder"), modal=True)
+    def _on_choose_build_dir(self, *_unused):
+        dialog = Gtk.FileDialog(title=_("Choose build folder"), modal=True)
         current = self.settings.get("BUILD_DIR") or os.path.dirname(self.status.get("work_dir", "")) or os.path.expanduser("~")
         if os.path.isdir(current):
             dialog.set_initial_folder(Gio.File.new_for_path(current))
@@ -883,8 +886,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.refresh()
         if path and os.path.basename(self.status.get("work_dir", "")) == "kernel_upgrade_build" \
                 and os.path.dirname(self.status.get("work_dir", "")) == os.path.realpath(path):
-            self.toast(T("Der Ordner ist nicht leer - gebaut wird im Unterordner „kernel_upgrade_build“.",
-                         "The folder is not empty - the build uses the subfolder “kernel_upgrade_build”."))
+            self.toast(_("The folder is not empty - the build uses the subfolder “kernel_upgrade_build”."))
 
     def _space_check(self):
         """Return {id: (need_mb, free_mb, ok)}; areas on one file system are added up."""
@@ -909,32 +911,29 @@ class MainWindow(Adw.ApplicationWindow):
                 continue
             need, free, ok = check[area_id]
             path = next((a.get("path", "") for a in self.status.get("space", []) if a["id"] == area_id), "")
-            self._set_status(row, T(f"~{fmt_gb(need)} nötig · {fmt_gb(free)} frei", f"~{fmt_gb(need)} needed · {fmt_gb(free)} free"),
+            self._set_status(row, _("~{need} needed · {free} free").format(need=fmt_gb(need), free=fmt_gb(free)),
                              "success" if ok else "error",
-                             path if ok else T(f"{path} – zu wenig Platz", f"{path} – not enough space"))
+                             path if ok else _("{path} – not enough space").format(path=path))
 
     def _update_banner(self):
         if self._mok_pending or self.status.get("mok") == "pending":
-            self.banner.set_title(T("Beim nächsten Neustart im blauen MOK-Manager „Enroll MOK“ wählen und das Einmal-Passwort eingeben.",
-                                    "On the next reboot choose “Enroll MOK” in the blue MOK manager and enter the one-time password."))
+            self.banner.set_title(_("On the next reboot choose “Enroll MOK” in the blue MOK manager and enter the one-time password."))
             self.banner.set_button_label(None)
             self.banner.set_revealed(True)
         elif self.status.get("pending_resume") and not self.runner.running:
-            self.banner.set_title(T("Ein abgebrochener Neustart-Vorgang ist noch scharf (Autostart-Eintrag und GRUB-Einmalstart).",
-                                    "An aborted reboot sequence is still armed (autostart entry and one-time GRUB boot)."))
-            self.banner.set_button_label(T("Jetzt bereinigen", "Clean up now"))
+            self.banner.set_title(_("An aborted reboot sequence is still armed (autostart entry and one-time GRUB boot)."))
+            self.banner.set_button_label(_("Clean up now"))
             self.banner.set_revealed(True)
         elif self._update_ready() and not self.runner.running:
             latest = short_version(self.update_info["latest"])
             current = short_version(self.update_info.get("current"))
-            self.banner.set_title(T(f"Kernel Upgrade {latest} ist verfügbar (installiert: {current}).",
-                                    f"Kernel Upgrade {latest} is available (installed: {current})."))
-            self.banner.set_button_label(T("Jetzt aktualisieren", "Update now"))
+            self.banner.set_title(_("Kernel Upgrade {latest} is available (installed: {current}).").format(latest=latest, current=current))
+            self.banner.set_button_label(_("Update now"))
             self.banner.set_revealed(True)
         else:
             self.banner.set_revealed(False)
 
-    def _on_banner_clicked(self, *_):
+    def _on_banner_clicked(self, *_unused):
         if (self._mok_pending or self.status.get("mok") == "pending"
                 or self.status.get("pending_resume")):
             self._on_cleanup_clicked()
@@ -966,28 +965,25 @@ class MainWindow(Adw.ApplicationWindow):
         self.update_info = info
         ready = self._update_ready()
         if ready:
-            self.update_button.get_child().set_label(T(f"Update {short_version(info['latest'])}",
-                                                       f"Update {short_version(info['latest'])}"))
-            self.update_button.set_tooltip_text(T("Skript und GUI auf die neueste Version aktualisieren",
-                                                  "Update script and GUI to the latest version"))
+            self.update_button.get_child().set_label(_("Update {short_version}").format(short_version=short_version(info['latest'])))
+            self.update_button.set_tooltip_text(_("Update script and GUI to the latest version"))
         self.update_button.set_visible(ready)
         self._update_banner()
         if manual:
             if ready:
                 self._start_self_update()
             elif info.get("blocker") == "git":
-                self.toast(T("Git-Checkout: Updates bitte per „git pull“.", "Git checkout: please update with “git pull”."))
+                self.toast(_("Git checkout: please update with “git pull”."))
             elif info.get("blocker") == "readonly":
-                self.toast(T("Keine Schreibrechte auf das installierte Skript.", "No write permission for the installed script."))
+                self.toast(_("No write permission for the installed script."))
             elif not info.get("latest"):
-                self.toast(T("Update-Server nicht erreichbar.", "Update server not reachable."))
+                self.toast(_("Update server not reachable."))
             else:
-                self.toast(T(f"Kernel Upgrade ist aktuell ({short_version(info.get('current'))}).",
-                             f"Kernel Upgrade is up to date ({short_version(info.get('current'))})."))
+                self.toast(_("Kernel Upgrade is up to date ({short_version}).").format(short_version=short_version(info.get('current'))))
         return GLib.SOURCE_REMOVE
 
     def _start_self_update(self):
-        self.run_task(T("Kernel Upgrade aktualisieren", "Updating Kernel Upgrade"), ["--update"])
+        self.run_task(_("Updating Kernel Upgrade"), ["--update"])
 
     def _offer_restart(self):
         """The GUI file was replaced by an update: offer to load the new version."""
@@ -995,14 +991,13 @@ class MainWindow(Adw.ApplicationWindow):
             return
         self._restart_offered = True
         self._confirm(
-            T("Kernel Upgrade wurde aktualisiert", "Kernel Upgrade has been updated"),
-            T("Die neue Version der Oberfläche ist installiert. Jetzt neu starten, um sie zu verwenden?",
-              "The new version of the interface is installed. Restart now to use it?"),
-            T("Neu starten", "Restart"), self._restart_gui)
+            _("Kernel Upgrade has been updated"),
+            _("The new version of the interface is installed. Restart now to use it?"),
+            _("Restart"), self._restart_gui)
 
     def _restart_gui(self):
         if self.runner.running:
-            self.toast(T("Es läuft noch ein Vorgang.", "A task is still running."))
+            self.toast(_("A task is still running."))
             self._restart_offered = False
             return
         os.execv(sys.executable, [sys.executable, GUI_FILE])
@@ -1021,7 +1016,7 @@ class MainWindow(Adw.ApplicationWindow):
                     if not announced:
                         announced = True
                         GLib.idle_add(self.version_row.set_subtitle,
-                                      T("Warte auf Netzwerkverbindung …", "Waiting for network connection …"))
+                                      _("Waiting for network connection …"))
                     time.sleep(3)
             GLib.idle_add(self._set_releases, data)
         threading.Thread(target=worker, daemon=True).start()
@@ -1039,10 +1034,10 @@ class MainWindow(Adw.ApplicationWindow):
                 self.version_values.append(rel["version"])
             self.version_row.set_subtitle("kernel.org")
         else:
-            labels.append(T("Neueste stabile Version (automatisch)", "Latest stable version (automatic)"))
+            labels.append(_("Latest stable version (automatic)"))
             self.version_values.append("stable")
-            self.version_row.set_subtitle(T("kernel.org nicht erreichbar", "kernel.org not reachable"))
-        labels.append(T("Eigene Version …", "Custom version …"))
+            self.version_row.set_subtitle(_("kernel.org not reachable"))
+        labels.append(_("Custom version …"))
         self.version_values.append(None)
         self.version_row.set_model(Gtk.StringList.new(labels))
         self.version_row.set_selected(0)
@@ -1078,35 +1073,33 @@ class MainWindow(Adw.ApplicationWindow):
 
         kind = st.get("running_kind") or ("custom" if st.get("running_custom") else "stock")
         chip({
-            "custom": T("Custom-Build", "Custom build"),
-            "container": T("Host-Kernel (Container)", "Host kernel (container)"),
-            "external": T("Nicht in /boot installiert", "Not installed in /boot"),
-        }.get(kind, T("Distributions-Kernel", "Distribution kernel")), "warn" if kind in ("container", "external") else None)
+            "custom": _("Custom build"),
+            "container": _("Host kernel (container)"),
+            "external": _("Not installed in /boot"),
+        }.get(kind, _("Distribution kernel")), "warn" if kind in ("container", "external") else None)
         if st.get("secure_boot") == "enabled":
             chip("Secure Boot", "good")
         latest = self.latest_stable
         if latest:
             if self._installed(latest):
-                chip(T("Aktuell", "Up to date"), "good")
-                self.hero_latest.set_label(T(f"Die neueste stabile Version {latest} ist bereits installiert.",
-                                             f"The latest stable version {latest} is already installed."))
+                chip(_("Up to date"), "good")
+                self.hero_latest.set_label(_("The latest stable version {latest} is already installed.").format(latest=latest))
             else:
-                chip(T("Update verfügbar", "Update available"), "warn")
-                self.hero_latest.set_label(T(f"Neueste stabile Version auf kernel.org: {latest}",
-                                             f"Latest stable version on kernel.org: {latest}"))
+                chip(_("Update available"), "warn")
+                self.hero_latest.set_label(_("Latest stable version on kernel.org: {latest}").format(latest=latest))
         else:
             self.hero_latest.set_label("")
 
         version = self.selected_version()
         valid = bool(version) and (version == "stable" or re.fullmatch(r"\d+\.\d+(\.\d+)?(-rc\d+)?", version))
         if not valid:
-            self.go_button.set_label(T("Version wählen", "Choose a version"))
+            self.go_button.set_label(_("Choose a version"))
         elif version != "stable" and self._installed(version):
-            self.go_button.set_label(T(f"{version} neu bauen", f"Rebuild {version}"))
+            self.go_button.set_label(_("Rebuild {version}").format(version=version))
         elif version == "stable":
-            self.go_button.set_label(T("Bauen & installieren", "Build & install"))
+            self.go_button.set_label(_("Build & install"))
         else:
-            self.go_button.set_label(T(f"{version} bauen & installieren", f"Build & install {version}"))
+            self.go_button.set_label(_("Build & install {version}").format(version=version))
         self._go_valid = bool(valid)
         self.go_button.set_sensitive(self._go_valid and not self.runner.running)
 
@@ -1116,7 +1109,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _confirm(self, heading, body, label, callback, destructive=False):
         dialog = Adw.AlertDialog(heading=heading, body=body)
-        dialog.add_response("cancel", T("Abbrechen", "Cancel"))
+        dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("ok", label)
         dialog.set_response_appearance("ok", Adw.ResponseAppearance.DESTRUCTIVE if destructive
                                        else Adw.ResponseAppearance.SUGGESTED)
@@ -1125,7 +1118,7 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.connect("response", lambda _d, response: callback() if response == "ok" else None)
         dialog.present(self)
 
-    def _on_build_clicked(self, *_):
+    def _on_build_clicked(self, *_unused):
         version = self.selected_version()
         args = ["--yes", "--kernelversion", version, "--jobs", str(int(self.jobs_row.get_value()))]
         if self.dbg_row.get_active():
@@ -1135,19 +1128,16 @@ class MainWindow(Adw.ApplicationWindow):
         if self.autosign_row.get_visible() and not self.autosign_row.get_active():
             args.append("--no-autosign")
         args.append("--purge-orphans" if self.orphan_row.get_active() else "--no-purge-orphans")
-        title = T(f"Kernel {version} bauen", f"Building kernel {version}")
+        title = _("Building kernel {version}").format(version=version)
 
         short = [area_id for area_id, (_need, _free, ok) in self._space_check().items() if not ok]
         if short:
-            names = {"work": T("Download & Bau", "Download & build"), "root": T("Installation", "Installation"),
+            names = {"work": _("Download & build"), "root": _("Installation"),
                      "boot": "/boot"}
             self._confirm(
-                T("Vermutlich zu wenig Speicherplatz", "Probably not enough disk space"),
-                T(f"Nach der Schätzung reicht der Platz nicht für: {', '.join(names[a] for a in short)}.\n\n"
-                  "Unter „Bauordner“ lässt sich ein Ordner auf einem größeren Laufwerk wählen.",
-                  f"According to the estimate there is not enough space for: {', '.join(names[a] for a in short)}.\n\n"
-                  "Use “Build folder” to choose a folder on a larger drive."),
-                T("Trotzdem bauen", "Build anyway"),
+                _("Probably not enough disk space"),
+                _("According to the estimate there is not enough space for: {areas}.\n\nUse “Build folder” to choose a folder on a larger drive.").format(areas=", ".join(names[a] for a in short)),
+                _("Build anyway"),
                 lambda: self._start_build(title, args + ["--ignore-space"]), destructive=True)
             return
         self._start_build(title, args)
@@ -1156,16 +1146,9 @@ class MainWindow(Adw.ApplicationWindow):
         if self.status.get("running_custom") and self.reboot_row.get_active():
             stock = self.status.get("stock_kernel") or "?"
             self._confirm(
-                T("Der Rechner wird neu gestartet", "The computer is going to reboot"),
-                T(f"Zuerst werden alle Downloads erledigt. Danach startet das System nach 10 Sekunden Countdown einmalig in den "
-                  f"Distributions-Kernel {stock}. Nach dem Login öffnet sich diese App wieder, entfernt die alten Custom-Kernel "
-                  "und baut weiter – auch wenn das Netzwerk dann noch nicht steht.\n\n"
-                  "Bitte vorher alle offenen Dokumente speichern.",
-                  f"All downloads are done first. After a 10 second countdown the system then reboots once into the "
-                  f"distribution kernel {stock}. After login this app opens again, removes the old custom kernels and "
-                  "continues the build – even if the network is not up yet.\n\n"
-                  "Please save all open documents first."),
-                T("Neu starten & bauen", "Reboot & build"),
+                _("The computer is going to reboot"),
+                _("All downloads are done first. After a 10 second countdown the system then reboots once into the distribution kernel {stock}. After login this app opens again, removes the old custom kernels and continues the build – even if the network is not up yet.\n\nPlease save all open documents first.").format(stock=stock),
+                _("Reboot & build"),
                 lambda: self.run_task(title, args), destructive=True)
             return
         if self.status.get("running_custom"):
@@ -1174,37 +1157,33 @@ class MainWindow(Adw.ApplicationWindow):
             args = args + ["--purge-custom"]
         self.run_task(title, args)
 
-    def _on_cleanup_clicked(self, *_):
+    def _on_cleanup_clicked(self, *_unused):
         self._confirm(
-            T("Alles bereinigen?", "Clean up everything?"),
-            T("Entfernt alle Custom-Kernel außer dem laufenden, verwaiste Module/Header, alte Build-Reste "
-              "und nimmt einen abgebrochenen Neustart-Vorgang zurück. Distributions-Kernel bleiben unberührt.",
-              "Removes all custom kernels except the running one, orphaned modules/headers, old build leftovers "
-              "and reverts an aborted reboot sequence. Distribution kernels stay untouched."
-              + (T("\n\nDazu werden verwaiste Pakete alter Distributions-Kernel entfernt (Option „Verwaiste Kernel-Pakete ebenfalls entfernen“).",
-                   "\n\nOrphaned packages of old distribution kernels are removed as well (option “Also remove orphaned kernel packages”).")
-                 if self.orphan_row.get_active() else "")),
-            T("Bereinigen", "Clean up"),
-            lambda: self.run_task(T("Bereinigung", "Cleanup"),
+            _("Clean up everything?"),
+            _("Removes all custom kernels except the running one, orphaned modules/headers, old build leftovers "
+              "and reverts an aborted reboot sequence. Distribution kernels stay untouched.")
+            + (_("\n\nOrphaned packages of old distribution kernels are removed as well (option “Also remove orphaned kernel packages”).")
+               if self.orphan_row.get_active() else ""),
+            C_("button", "Clean up"),
+            lambda: self.run_task(_("Cleanup"),
                                   ["--cleanup", "--yes"] + (["--purge-orphans"] if self.orphan_row.get_active() else [])),
             destructive=True)
 
     def _confirm_remove(self, version):
         self._confirm(
-            T(f"Kernel {version} entfernen?", f"Remove kernel {version}?"),
-            T("Kernel-Image, Module, Header und Debug-Symbole dieser Version werden gelöscht.",
-              "Kernel image, modules, headers and debug symbols of this version will be deleted."),
-            T("Entfernen", "Remove"),
-            lambda: self.run_task(T(f"Entferne {version}", f"Removing {version}"), ["--remove", version]),
+            _("Remove kernel {version}?").format(version=version),
+            _("Kernel image, modules, headers and debug symbols of this version will be deleted."),
+            _("Remove"),
+            lambda: self.run_task(_("Removing {version}").format(version=version), ["--remove", version]),
             destructive=True)
 
     def _start_resume(self, args):
-        self.run_task(T("Fortsetzung nach Neustart", "Resuming after reboot"), args)
+        self.run_task(_("Resuming after reboot"), args)
         return GLib.SOURCE_REMOVE
 
     def run_task(self, title, args):
         if self.runner.running:
-            self.toast(T("Es läuft bereits ein Vorgang.", "A task is already running."))
+            self.toast(_("A task is already running."))
             self.stack.set_visible_child_name("log")
             return
         self.task_title = title
@@ -1251,16 +1230,16 @@ class MainWindow(Adw.ApplicationWindow):
             self.log.feed(text)
 
     def _on_marker(self, marker):
-        kind, _, rest = marker.partition(" ")
+        kind, _unused, rest = marker.partition(" ")
         if kind == "stage":
             try:
                 num, total, title = rest.split(" ", 2)
                 self.progress.set_fraction((int(num) - 1) / int(total))
-                self.stage_label.set_label(T(f"Schritt {num}/{total} · {title}", f"Step {num}/{total} · {title}"))
+                self.stage_label.set_label(_("Step {num}/{total} · {title}").format(num=num, total=total, title=title))
             except ValueError:
                 pass
         elif kind == "reboot":
-            self.stage_label.set_label(T("Neustart steht bevor …", "Reboot imminent …"))
+            self.stage_label.set_label(_("Reboot imminent …"))
         elif kind == "mok-pending":
             self._mok_pending = True
         elif kind == "updated":
@@ -1270,10 +1249,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._set_busy(False)
         if code == 0:
             self.progress.set_fraction(1)
-            message = T(f"{self.task_title}: abgeschlossen", f"{self.task_title}: finished")
+            message = _("{task_title}: finished").format(task_title=self.task_title)
         else:
-            message = T(f"{self.task_title}: fehlgeschlagen oder abgebrochen (Code {code})",
-                        f"{self.task_title}: failed or cancelled (code {code})")
+            message = _("{task_title}: failed or cancelled (code {code})").format(task_title=self.task_title, code=code)
         self.stage_label.set_label(message)
         self.toast(message)
         self._offer_restart()
@@ -1284,13 +1262,13 @@ class MainWindow(Adw.ApplicationWindow):
             self.get_application().send_notification("task", note)
         self.refresh()
 
-    def _on_close_request(self, *_):
+    def _on_close_request(self, *_unused):
         if not self.runner.running:
             return False
         self._confirm(
-            T("Vorgang läuft noch", "A task is still running"),
-            T("Beim Schließen wird der laufende Vorgang abgebrochen.", "Closing will cancel the running task."),
-            T("Abbrechen & schließen", "Cancel task & close"), self._force_close, destructive=True)
+            _("A task is still running"),
+            _("Closing will cancel the running task."),
+            _("Cancel task & close"), self._force_close, destructive=True)
         return True
 
     def _force_close(self):
@@ -1321,12 +1299,11 @@ class KernelUpgradeApp(Adw.Application):
             script = find_script()
             if script is None:
                 dialog = Adw.AlertDialog(
-                    heading=T("kernel_upgrade nicht gefunden", "kernel_upgrade not found"),
-                    body=T("Das Skript muss im selben Ordner wie die GUI oder im PATH liegen.",
-                           "The script must be in the same folder as the GUI or in your PATH."))
+                    heading=_("kernel_upgrade not found"),
+                    body=_("The script must be in the same folder as the GUI or in your PATH."))
                 dialog.add_response("ok", "OK")
                 placeholder = Adw.ApplicationWindow(application=self, default_width=420, default_height=160)
-                dialog.connect("response", lambda *_: placeholder.destroy())
+                dialog.connect("response", lambda *_unused: placeholder.destroy())
                 placeholder.present()
                 dialog.present(placeholder)
                 return

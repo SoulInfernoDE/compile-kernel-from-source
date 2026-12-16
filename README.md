@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.6.0)</h1>
+<h1 align="center">Kernel Upgrade (v4.7.0)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -38,7 +38,7 @@ A fully automated bash script with a graphical front end to compile, install, an
 
 - **Autosign Integration:** Installs a post-install hook that automatically signs future kernels.
 
-- **Multilingual:** Automatically detects system locale (English/German).
+- **Multilingual:** Script and GUI follow the system language. All texts are English and are translated through a shared gettext catalog (currently German); without a catalog everything stays English.
 
 ## 🛠 Prerequisites
 
@@ -108,6 +108,18 @@ SAFETY_REBOOT=true
 MIRROR=auto        # auto | kernel.org | tuna | ustc | aliyun | https://…
 ```
 
+## 🌐 Translations
+
+All messages of script and GUI are English message IDs. Translations live in `po/<language>.po` and are compiled to `locale/<language>/LC_MESSAGES/kernel_upgrade.mo`; `--install-system` and the auto-updater copy the compiled catalogs to `~/.local/share/locale/`. The language is chosen by gettext as usual (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`).
+
+After changing texts, refresh the catalog (needs the `gettext` package):
+
+```bash
+po/update-catalog.sh
+```
+
+The script lists every message that is still untranslated. For a new language, copy `po/de.po` to `po/<language>.po`, translate it and add the language to `LANGS` in `po/update-catalog.sh` and to `CATALOG_LANGS` in `kernel_upgrade`.
+
 ## 🔐 Secure Boot Note
 
 On the first run the script offers to generate new MOK keys and asks for a one-time password.
@@ -128,3 +140,4 @@ The new kernel can now be booted securely.
 | `/var/lib/shim-signed/mok/` | System path of the keys for `sbsign`, `dkms` and `kmodsign` |
 | `/etc/kernel/postinst.d/sign_kernel_images` | Autosign hook |
 | `~/.config/kernel_upgrade/config-fragment` | Optional custom config fragment |
+| `~/.local/share/locale/<language>/LC_MESSAGES/kernel_upgrade.mo` | Installed translation catalogs |

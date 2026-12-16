@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.6.0)</h1>
+<h1 align="center">Kernel Upgrade (v4.7.0)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -38,7 +38,7 @@ Ein vollautomatisches Bash-Skript mit grafischer Oberfläche zum Kompilieren, In
 
 - **Autosign-Integration:** Installiert einen Post-Install-Hook, der zukünftige Kernel automatisch signiert.
 
-- **Mehrsprachig:** Erkennt automatisch die Systemsprache (Deutsch/Englisch).
+- **Mehrsprachig:** Skript und GUI folgen der Systemsprache. Alle Texte sind englisch und werden über einen gemeinsamen gettext-Katalog übersetzt (derzeit Deutsch); ohne Katalog bleibt alles englisch.
 
 ## 🛠 Voraussetzungen
 
@@ -108,6 +108,18 @@ SAFETY_REBOOT=true
 MIRROR=auto        # auto | kernel.org | tuna | ustc | aliyun | https://…
 ```
 
+## 🌐 Übersetzungen
+
+Alle Meldungen von Skript und GUI sind englische Text-Schlüssel. Die Übersetzungen liegen in `po/<sprache>.po` und werden nach `locale/<sprache>/LC_MESSAGES/kernel_upgrade.mo` kompiliert; `--install-system` und das Auto-Update kopieren die kompilierten Kataloge nach `~/.local/share/locale/`. Die Sprache wählt gettext wie üblich (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`).
+
+Nach Textänderungen den Katalog aktualisieren (braucht das Paket `gettext`):
+
+```bash
+po/update-catalog.sh
+```
+
+Das Skript listet alle noch nicht übersetzten Meldungen auf. Für eine neue Sprache `po/de.po` nach `po/<sprache>.po` kopieren, übersetzen und die Sprache in `po/update-catalog.sh` (`LANGS`) und in `kernel_upgrade` (`CATALOG_LANGS`) eintragen.
+
 ## 🔐 Secure Boot Hinweis
 
 Beim ersten Durchlauf erzeugt das Skript auf Wunsch neue MOK-Schlüssel und fragt nach einem Einmal-Passwort.
@@ -128,3 +140,4 @@ Der neue Kernel kann nun sicher gebootet werden.
 | `/var/lib/shim-signed/mok/` | System-Pfad der Schlüssel für `sbsign`, `dkms` und `kmodsign` |
 | `/etc/kernel/postinst.d/sign_kernel_images` | Autosign-Hook |
 | `~/.config/kernel_upgrade/config-fragment` | Optionales eigenes Konfigurations-Fragment |
+| `~/.local/share/locale/<sprache>/LC_MESSAGES/kernel_upgrade.mo` | Installierte Übersetzungskataloge |
