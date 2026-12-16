@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.8.1-stable"
+SCRIPT_VERSION="v4.8.2-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -1544,7 +1544,6 @@ CONFIG_LOCALVERSION="$LOCALVER"
 CONFIG_ANDROID_BINDER_IPC=y
 CONFIG_ANDROID_BINDERFS=y
 CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder,binderfs"
-CONFIG_ANDROID_BINDER_IPC_SELFTEST=y
 # end of Android
 #
 # Performance monitoring
