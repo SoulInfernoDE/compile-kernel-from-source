@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.8.0-stable"
+SCRIPT_VERSION="v4.8.1-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -1954,10 +1954,18 @@ edit_config_fragment() {
 # LOGIK-PHASE
 # ==============================================================================
 
-# Versions before the translation catalogs did not install them. An installed
-# copy without catalogs fetches them once per version, so that the messages stay
-# in the user's language after an automatic update.
-if [ -z "$LOCALE_DIR" ] && [ "$PIPED" = false ] && [ "$MODE" != autostart ]    && [ "$SELF_DIR" = "$HOME/.scripts" ] && [ ! -f "$STATE_DIR/catalogs-$SCRIPT_VERSION" ]    && command -v gettext >/dev/null 2>&1; then
+# Older versions installed fewer (or no) catalogs, and their updater only fetches
+# the languages they knew. An installed copy with missing catalogs fetches them
+# once per version, so every user keeps their language after an automatic update.
+catalogs_missing() {
+    local lang
+    for lang in "${CATALOG_LANGS[@]}"; do
+        [ -f "$USER_LOCALE_DIR/$lang/LC_MESSAGES/$TEXTDOMAIN.mo" ] || return 0
+    done
+    return 1
+}
+if [ "$PIPED" = false ] && [ "$MODE" != autostart ] && [ "$SELF_DIR" = "$HOME/.scripts" ] \
+   && [ ! -f "$STATE_DIR/catalogs-$SCRIPT_VERSION" ] && command -v gettext >/dev/null 2>&1 && catalogs_missing; then
     install_catalogs
     mkdir -p "$STATE_DIR" && touch "$STATE_DIR/catalogs-$SCRIPT_VERSION"
     find_locale_dir
