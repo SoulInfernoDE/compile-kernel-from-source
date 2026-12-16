@@ -1,0 +1,1673 @@
+# Chinese translations for kernel_upgrade package.
+# Copyright (C) 2026 THE kernel_upgrade'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the kernel_upgrade package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kernel_upgrade\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 14:22+0100\n"
+"PO-Revision-Date: 2026-12-16 14:22+0100\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: zh_CN\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: kernel_upgrade:86
+msgid ""
+"Usage: kernel_upgrade [OPTIONS]\n"
+"\n"
+"A fully automated script to compile, install, and sign.\n"
+"\n"
+"Build:\n"
+"  --kernelversion VER      Force a version (e.g. 6.12.1) or pick a channel:\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 Number of parallel build jobs (default: all cores).\n"
+"  --build-dir DIR          Build folder (default: ~/Downloads/kernel_upgrade_build).\n"
+"                           If DIR is not empty, \"kernel_upgrade_build\" is created in it.\n"
+"  --mirror NAME            Download server for the kernel sources: auto (default),\n"
+"                           kernel.org, tuna, ustc, aliyun or a custom URL.\n"
+"                           \"auto\" uses a mirror in China on Chinese systems.\n"
+"  --no-reboot              No safety reboot; build from the running custom kernel.\n"
+"  --purge-custom           Deletes old custom kernels including leftovers.\n"
+"  --purge-orphans          During cleanups, also remove orphaned packages of old\n"
+"                           distribution kernels (headers, tools, config remnants).\n"
+"                           Default: on.\n"
+"  --no-purge-orphans       Do not remove orphaned packages.\n"
+"  --with-dbg               Also install the (large) debug package.\n"
+"  --keep-source            Keep the source tree after a successful build.\n"
+"  --install-only           Only install existing finished packages, do not build.\n"
+"  --ignore-space           Continue even if the estimate says there is too little space.\n"
+"  -y, --yes                Answer all prompts with their default.\n"
+"  --no-autosign            Do not (re)install the autosign hook.\n"
+"  --dry-run                Only show what would happen (no changes).\n"
+"\n"
+"Manage:\n"
+"  --list                   Show installed kernels and available versions.\n"
+"  --remove VER             Remove a single custom kernel.\n"
+"  --cleanup                Only clean up (old custom kernels, leftovers), no build.\n"
+"  --signonly [VER]         Only sign a kernel in /boot.\n"
+"  --installautosign        Install/update the autosign hook.\n"
+"  --uninstallautosign      Remove the autosign hook.\n"
+"  --install-system         Install script, GUI and icon to ~/.scripts.\n"
+"  --update                 Update script and GUI to the latest version.\n"
+"  --update-check           Only check whether an update exists (JSON, for the GUI).\n"
+"  --no-update              Skip the update check for this run.\n"
+"  --status-json            System status as JSON (used by the GUI).\n"
+"  --version                Show script version.\n"
+"  -h, --help               Show this help.\n"
+"\n"
+"Kernel configuration:\n"
+"  --edit-config            Edit the kernel options in the terminal (make menuconfig);\n"
+"                           changes are saved to the config fragment.\n"
+"  --check-config           Show which entries of the config fragment take effect.\n"
+"  --prepare-config         Only prepare sources and data for the config editor (GUI).\n"
+"\n"
+"Settings (also saved by the GUI): ~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"Command line options take precedence."
+msgstr ""
+"用法：kernel_upgrade [选项]\n"
+"\n"
+"一个全自动的内核编译、安装和签名脚本。\n"
+"\n"
+"构建：\n"
+"  --kernelversion VER      指定版本（例如 6.12.1）或选择通道：\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 并行编译任务数（默认：全部 CPU 核心）。\n"
+"  --build-dir DIR          构建目录（默认：~/Downloads/kernel_upgrade_build）。\n"
+"                           如果 DIR 不为空，会在其中创建“kernel_upgrade_build”。\n"
+"  --mirror NAME            内核源码下载服务器：auto（默认）、\n"
+"                           kernel.org、tuna、ustc、aliyun 或自定义 URL。\n"
+"                           在中文系统上，“auto”会使用中国境内的镜像。\n"
+"  --no-reboot              不进行安全重启；在当前运行的自定义内核中构建。\n"
+"  --purge-custom           删除旧的自定义内核及其残留。\n"
+"  --purge-orphans          清理时一并删除旧发行版内核的孤立软件包\n"
+"                           （头文件、工具、配置残留）。\n"
+"                           默认：开启。\n"
+"  --no-purge-orphans       不删除孤立软件包。\n"
+"  --with-dbg               同时安装（体积很大的）调试包。\n"
+"  --keep-source            构建成功后保留源码树。\n"
+"  --install-only           只安装已构建好的软件包，不进行构建。\n"
+"  --ignore-space           即使估算显示空间不足也继续。\n"
+"  -y, --yes                所有提问都使用默认答案。\n"
+"  --no-autosign            不（重新）安装自动签名钩子。\n"
+"  --dry-run                只显示将会执行的操作（不做任何更改）。\n"
+"\n"
+"管理：\n"
+"  --list                   显示已安装的内核和可用版本。\n"
+"  --remove VER             删除单个自定义内核。\n"
+"  --cleanup                只做清理（旧的自定义内核、残留），不构建。\n"
+"  --signonly [VER]         只对 /boot 中的内核签名。\n"
+"  --installautosign        安装/更新自动签名钩子。\n"
+"  --uninstallautosign      删除自动签名钩子。\n"
+"  --install-system         将脚本、图形界面和图标安装到 ~/.scripts。\n"
+"  --update                 将脚本和图形界面更新到最新版本。\n"
+"  --update-check           只检查是否有更新（JSON，供图形界面使用）。\n"
+"  --no-update              本次运行跳过更新检查。\n"
+"  --status-json            以 JSON 输出系统状态（供图形界面使用）。\n"
+"  --version                显示脚本版本。\n"
+"  -h, --help               显示此帮助。\n"
+"\n"
+"内核配置：\n"
+"  --edit-config            在终端中编辑内核选项（make menuconfig）；\n"
+"                           更改会保存到配置片段中。\n"
+"  --check-config           显示配置片段中哪些条目生效。\n"
+"  --prepare-config         只为配置编辑器（图形界面）准备源码和数据。\n"
+"\n"
+"设置（图形界面也会保存）：~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"命令行选项优先。"
+
+#: kernel_upgrade:189
+#, sh-format
+msgid "Error: ${option} needs an argument."
+msgstr "错误：${option} 需要一个参数。"
+
+#: kernel_upgrade:230
+msgid "Error: --jobs expects a number."
+msgstr "错误：--jobs 需要一个数字。"
+
+#: kernel_upgrade:232
+#, sh-format
+msgid "Unknown option: ${option}"
+msgstr "未知选项：${option}"
+
+#: kernel_upgrade:239
+msgid "Please run without sudo."
+msgstr "请不要使用 sudo 运行。"
+
+#: kernel_upgrade:241
+msgid "Only the installation is possible via pipe. Afterwards: kernel_upgrade [OPTIONS]"
+msgstr "通过管道只能进行安装。之后请运行：kernel_upgrade [选项]"
+
+#: kernel_upgrade:396
+msgid "curl is missing - cannot check for updates."
+msgstr "缺少 curl - 无法检查更新。"
+
+#: kernel_upgrade:397
+msgid "Git checkout detected - please update via 'git pull'."
+msgstr "检测到 git 检出 - 请使用“git pull”更新。"
+
+#: kernel_upgrade:398
+#, sh-format
+msgid "No write permission for ${SELF}."
+msgstr "没有 ${SELF} 的写入权限。"
+
+#: kernel_upgrade:406
+#, sh-format
+msgid "Update server unreachable: ${UPDATE_URL}"
+msgstr "无法连接更新服务器：${UPDATE_URL}"
+
+#: kernel_upgrade:412
+#, sh-format
+msgid "Script and GUI are up to date (${SCRIPT_VERSION})."
+msgstr "脚本和图形界面已是最新（${SCRIPT_VERSION}）。"
+
+#: kernel_upgrade:415
+#, sh-format
+msgid "Update found: ${remote} (current: ${SCRIPT_VERSION})"
+msgstr "发现更新：${remote}（当前：${SCRIPT_VERSION}）"
+
+#: kernel_upgrade:419
+#, sh-format
+msgid "Update aborted: ${reason} Continuing with the current version..."
+msgstr "更新已中止：${reason} 继续使用当前版本..."
+
+#: kernel_upgrade:422
+msgid "The script is invalid."
+msgstr "脚本无效。"
+
+#: kernel_upgrade:430
+msgid "The GUI could not be downloaded or verified."
+msgstr "无法下载或验证图形界面。"
+
+#: kernel_upgrade:464
+#, sh-format
+msgid "Updated to ${remote} (script and GUI)!"
+msgstr "已更新到 ${remote}（脚本和图形界面）！"
+
+#: kernel_upgrade:466
+#, sh-format
+msgid "Updated to ${remote}!"
+msgstr "已更新到 ${remote}！"
+
+#: kernel_upgrade:639
+#, sh-format
+msgid "Pre-downloading linux-libc-dev ${cand}..."
+msgstr "正在预先下载 linux-libc-dev ${cand}..."
+
+#: kernel_upgrade:641
+msgid "Pre-download of linux-libc-dev failed."
+msgstr "预先下载 linux-libc-dev 失败。"
+
+#: kernel_upgrade:650
+msgid "linux-libc-dev comes from a custom build, but no repository version was found."
+msgstr "linux-libc-dev 来自自定义构建，但在软件源中找不到任何版本。"
+
+#: kernel_upgrade:653
+#, sh-format
+msgid "Restoring the distribution's linux-libc-dev (${cand})..."
+msgstr "正在恢复发行版的 linux-libc-dev（${cand}）..."
+
+#: kernel_upgrade:655
+msgid "Could not restore linux-libc-dev."
+msgstr "无法恢复 linux-libc-dev。"
+
+#: kernel_upgrade:676
+#, sh-format
+msgid "Removed old build leftovers in ${CPATH}."
+msgstr "已删除 ${CPATH} 中的旧构建残留。"
+
+#: kernel_upgrade:683
+msgid "No custom kernels to delete."
+msgstr "没有需要删除的自定义内核。"
+
+#: kernel_upgrade:686
+#, sh-format
+msgid "Removing: ${versions}"
+msgstr "正在删除：${versions}"
+
+#: kernel_upgrade:738
+#, sh-format
+msgid "Note: found ${count} orphaned packages of old distribution kernels. Remove them with --purge-orphans."
+msgstr "提示：发现 ${count} 个旧发行版内核的孤立软件包。可用 --purge-orphans 删除。"
+
+#: kernel_upgrade:741
+msgid "Orphaned distribution packages without a matching kernel:"
+msgstr "没有对应内核的发行版孤立软件包："
+
+#: kernel_upgrade:744
+msgid "Could not remove orphaned distribution packages."
+msgstr "无法删除发行版孤立软件包。"
+
+#: kernel_upgrade:748
+msgid "Cleaning up old custom kernel leftovers..."
+msgstr "正在清理旧的自定义内核残留..."
+
+#: kernel_upgrade:751
+#, sh-format
+msgid "Skipping the running kernel ${running}."
+msgstr "跳过正在运行的内核 ${running}。"
+
+#: kernel_upgrade:757
+msgid "System cleanup finished."
+msgstr "系统清理完成。"
+
+#: kernel_upgrade:762 kernel_upgrade:1135
+#, sh-format
+msgid "Invalid version: ${v}"
+msgstr "无效版本：${v}"
+
+#: kernel_upgrade:763
+msgid "The running kernel cannot be removed."
+msgstr "无法删除正在运行的内核。"
+
+#: kernel_upgrade:765
+#, sh-format
+msgid "${v} is a distribution kernel and will not be touched."
+msgstr "${v} 是发行版内核，不会被改动。"
+
+#: kernel_upgrade:815
+#, sh-format
+msgid "GRUB default set to ${release}."
+msgstr "已将 GRUB 默认内核设为 ${release}。"
+
+#: kernel_upgrade:817
+#, sh-format
+msgid "Could not set the GRUB default to ${release}."
+msgstr "无法将 GRUB 默认内核设为 ${release}。"
+
+#: kernel_upgrade:821
+#, sh-format
+msgid "GRUB boots ${release} by default."
+msgstr "GRUB 默认启动 ${release}。"
+
+#: kernel_upgrade:823
+#, sh-format
+msgid "Note: GRUB boots the newest kernel (${newest}) by default. You find ${release} under 'Advanced options'."
+msgstr "提示：GRUB 默认启动最新的内核（${newest}）。${release} 位于“高级选项”中。"
+
+#: kernel_upgrade:826
+#, sh-format
+msgid "Note: GRUB_DEFAULT is pinned to '${def}' in /etc/default/grub and was not changed."
+msgstr "提示：GRUB_DEFAULT 在 /etc/default/grub 中固定为“${def}”，未做更改。"
+
+#: kernel_upgrade:832
+msgid "Press Enter to close..."
+msgstr "按 Enter 关闭..."
+
+#: kernel_upgrade:840
+msgid "No terminal found. Please continue manually: kernel_upgrade --purge-custom"
+msgstr "未找到终端。请手动继续：kernel_upgrade --purge-custom"
+
+#: kernel_upgrade:860
+msgid "Resuming kernel upgrade after reboot..."
+msgstr "重启后继续内核升级..."
+
+#: kernel_upgrade:864
+#, sh-format
+msgid "Warning: the system is still running the custom kernel ${running}. It will not be removed."
+msgstr "警告：系统仍在运行自定义内核 ${running}。该内核不会被删除。"
+
+#: kernel_upgrade:872
+msgid "Reboot cancelled - everything reverted."
+msgstr "重启已取消 - 所有更改均已撤销。"
+
+#: kernel_upgrade:878
+msgid "Safety boot: a custom kernel is running."
+msgstr "安全启动：正在运行自定义内核。"
+
+#: kernel_upgrade:879
+msgid "All downloads are done. The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login - even if the network is not up yet."
+msgstr "所有下载均已完成。系统将一次性重启到官方发行版内核，删除旧的自定义内核，并在登录后自动继续构建 - 即使网络尚未连接。"
+
+#: kernel_upgrade:880
+msgid "(Use --no-reboot to skip the reboot.)"
+msgstr "（使用 --no-reboot 可跳过重启。）"
+
+#: kernel_upgrade:883
+msgid "Error: no official distribution kernel found in /boot!"
+msgstr "错误：在 /boot 中找不到官方发行版内核！"
+
+#: kernel_upgrade:886
+#, sh-format
+msgid "Error: no GRUB entry for ${target} found in ${GRUB_CFG}!"
+msgstr "错误：在 ${GRUB_CFG} 中找不到 ${target} 的 GRUB 条目！"
+
+#: kernel_upgrade:888
+#, sh-format
+msgid "Selected kernel for reboot: ${target}"
+msgstr "重启所选内核：${target}"
+
+#: kernel_upgrade:889
+#, sh-format
+msgid "GRUB entry: ${entry}"
+msgstr "GRUB 条目：${entry}"
+
+#: kernel_upgrade:906
+#, sh-format
+msgid "After reboot: kernel_upgrade ${args}"
+msgstr "重启后：kernel_upgrade ${args}"
+
+#: kernel_upgrade:931
+#, sh-format
+msgid "Rebooting in ${i} seconds... (press CTRL+C to abort)"
+msgstr "${i} 秒后重启...（按 CTRL+C 取消）"
+
+#: kernel_upgrade:936
+msgid "Rebooting now..."
+msgstr "正在重启..."
+
+#: kernel_upgrade:986
+msgid "Checking MOK keys..."
+msgstr "正在检查 MOK 密钥..."
+
+#: kernel_upgrade:993
+msgid "No keys found. Generate new UEFI keys?"
+msgstr "未找到密钥。要生成新的 UEFI 密钥吗？"
+
+#: kernel_upgrade:994
+msgid "Aborted."
+msgstr "已中止。"
+
+#: kernel_upgrade:1024
+msgid "MOK key is enrolled."
+msgstr "MOK 密钥已注册。"
+
+#: kernel_upgrade:1028
+#, sh-format
+msgid "Secure Boot is disabled - skipping MOK enrollment. If needed later: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "安全启动（Secure Boot）已关闭 - 跳过 MOK 注册。如以后需要：sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1030
+msgid "MOK key is not enrolled yet. Please set a one-time password now (enter it twice):"
+msgstr "MOK 密钥尚未注册。请现在设置一次性密码（需输入两次）："
+
+#: kernel_upgrade:1034
+msgid "MOK enrollment (mokutil --import) failed - see the message above."
+msgstr "MOK 注册（mokutil --import）失败 - 请查看上面的消息。"
+
+#: kernel_upgrade:1035
+#, sh-format
+msgid "Continuing anyway. With Secure Boot enabled a self-signed kernel only boots after enrollment. Retry with: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "仍然继续。启用安全启动时，自签名内核只有在注册后才能启动。可重试：sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1083
+#, sh-format
+msgid "Autosign script configured at ${AUTOSIGN_PATH}."
+msgstr "自动签名脚本已配置在 ${AUTOSIGN_PATH}。"
+
+#: kernel_upgrade:1093
+msgid "Outdated autosign hook found - updating."
+msgstr "发现过时的自动签名钩子 - 正在更新。"
+
+#: kernel_upgrade:1096
+msgid "Should the autosign script be installed?"
+msgstr "要安装自动签名脚本吗？"
+
+#: kernel_upgrade:1103
+#, sh-format
+msgid "Delete system keys in ${SYS_MOK_DIR} too?"
+msgstr "也删除 ${SYS_MOK_DIR} 中的系统密钥吗？"
+
+#: kernel_upgrade:1110
+#, sh-format
+msgid "Kernel image ${img} not found."
+msgstr "找不到内核映像 ${img}。"
+
+#: kernel_upgrade:1113
+#, sh-format
+msgid "${img} is already signed with the MOK."
+msgstr "${img} 已使用 MOK 签名。"
+
+#: kernel_upgrade:1118
+#, sh-format
+msgid "${img} signed."
+msgstr "${img} 已签名。"
+
+#: kernel_upgrade:1126
+msgid "No kernels found in /boot."
+msgstr "在 /boot 中找不到内核。"
+
+#: kernel_upgrade:1128
+msgid "Selection or version"
+msgstr "选择或版本"
+
+#: kernel_upgrade:1202
+msgid "Starting system-wide installation..."
+msgstr "开始系统范围安装..."
+
+#: kernel_upgrade:1222
+#, sh-format
+msgid "The GUI needs these packages: ${packages}"
+msgstr "图形界面需要这些软件包：${packages}"
+
+#: kernel_upgrade:1223
+msgid "Install now?"
+msgstr "现在安装吗？"
+
+#: kernel_upgrade:1227
+msgid "GUI installed - find 'Kernel Upgrade' in your application menu."
+msgstr "图形界面已安装 - 可在应用程序菜单中找到“Kernel Upgrade”。"
+
+#: kernel_upgrade:1229
+#, sh-format
+msgid "GUI could not be installed (file ${GUI_NAME} not found)."
+msgstr "无法安装图形界面（找不到文件 ${GUI_NAME}）。"
+
+#: kernel_upgrade:1232
+msgid "System-wide installation finished! Restart the terminal or run 'source ~/.bashrc'."
+msgstr "系统范围安装完成！请重新打开终端或运行“source ~/.bashrc”。"
+
+#: kernel_upgrade:1273
+#, sh-format
+msgid "Unknown mirror: ${MIRROR} - using kernel.org."
+msgstr "未知镜像：${MIRROR} - 改用 kernel.org。"
+
+#: kernel_upgrade:1294
+msgid "kernel.org not reachable - using the mirror's checksum list."
+msgstr "无法连接 kernel.org - 使用镜像的校验和列表。"
+
+#: kernel_upgrade:1391
+msgid "Disk space needed (estimate):"
+msgstr "所需磁盘空间（估算）："
+
+#: kernel_upgrade:1395
+msgid "Download & build"
+msgstr "下载与构建"
+
+#: kernel_upgrade:1396
+msgid "Installation"
+msgstr "安装"
+
+#: kernel_upgrade:1401
+msgid "ok"
+msgstr "正常"
+
+#: kernel_upgrade:1402
+msgid "NOT ENOUGH SPACE"
+msgstr "空间不足"
+
+#: kernel_upgrade:1403
+msgid "free"
+msgstr "可用"
+
+#: kernel_upgrade:1407
+msgid "  (Areas on the same file system are added up.)"
+msgstr "  （同一文件系统上的区域会合并计算。）"
+
+#: kernel_upgrade:1487
+#, sh-format
+msgid "Installing ${t}..."
+msgstr "正在安装 ${t}..."
+
+#: kernel_upgrade:1497
+#, sh-format
+msgid "kernel.org is still not reachable after ${NET_WAIT} seconds. Please check your network connection."
+msgstr "${NET_WAIT} 秒后仍无法连接 kernel.org。请检查网络连接。"
+
+#: kernel_upgrade:1501
+#, sh-format
+msgid "kernel.org is not reachable - waiting for the network connection (up to ${NET_WAIT} seconds)..."
+msgstr "无法连接 kernel.org - 正在等待网络连接（最多 ${NET_WAIT} 秒）..."
+
+#: kernel_upgrade:1506
+msgid "Network connection is up."
+msgstr "网络已连接。"
+
+#: kernel_upgrade:1512
+msgid "Installed kernels:"
+msgstr "已安装的内核："
+
+#: kernel_upgrade:1514
+msgid "host kernel (container), running"
+msgstr "宿主机内核（容器），运行中"
+
+#: kernel_upgrade:1515
+msgid "not in /boot, running"
+msgstr "不在 /boot 中，运行中"
+
+#: kernel_upgrade:1519
+msgid "running"
+msgstr "运行中"
+
+#: kernel_upgrade:1523
+msgid "Available on kernel.org:"
+msgstr "kernel.org 上可用："
+
+#: kernel_upgrade:1860 kernel_upgrade:2220
+msgid "Installing dependencies..."
+msgstr "正在安装依赖..."
+
+#: kernel_upgrade:1863 kernel_upgrade:2238
+msgid "Error: dependencies could not be installed."
+msgstr "错误：无法安装依赖。"
+
+#: kernel_upgrade:1871 kernel_upgrade:2245
+msgid "Download kernel sources"
+msgstr "下载内核源码"
+
+#: kernel_upgrade:1875 kernel_upgrade:2259
+#, sh-format
+msgid "Extracting ${TARBALL}..."
+msgstr "正在解压 ${TARBALL}..."
+
+#: kernel_upgrade:1878 kernel_upgrade:2262
+#, sh-format
+msgid "Source directory ${SRC_DIR} missing after extraction."
+msgstr "解压后缺少源码目录 ${SRC_DIR}。"
+
+#: kernel_upgrade:1880 kernel_upgrade:2266
+msgid "Configure kernel"
+msgstr "配置内核"
+
+#: kernel_upgrade:1888 kernel_upgrade:2275
+msgid "No kernel configuration found to start from."
+msgstr "找不到可作为起点的内核配置。"
+
+#: kernel_upgrade:1890 kernel_upgrade:2270
+#, sh-format
+msgid "Base configuration: ${BASE_CONFIG}"
+msgstr "基础配置：${BASE_CONFIG}"
+
+#: kernel_upgrade:1893 kernel_upgrade:1904 kernel_upgrade:1935
+msgid "make olddefconfig failed."
+msgstr "make olddefconfig 失败。"
+
+#: kernel_upgrade:1895
+#, sh-format
+msgid "Kernel configuration ${KERNEL_VERSION} is ready for editing."
+msgstr "内核配置 ${KERNEL_VERSION} 已准备好，可以编辑。"
+
+#: kernel_upgrade:1907
+msgid "The kernel configuration could not be read."
+msgstr "无法读取内核配置。"
+
+#: kernel_upgrade:1920
+#, sh-format
+msgid "${symbol}: wanted ${wanted}, but the kernel sets ${actual} (missing dependency or option no longer exists)"
+msgstr "${symbol}：期望 ${wanted}，但内核设置为 ${actual}（缺少依赖或该选项已不存在）"
+
+#: kernel_upgrade:1924
+#, sh-format
+msgid "All ${total} entries of the config fragment take effect."
+msgstr "配置片段的全部 ${total} 个条目均生效。"
+
+#: kernel_upgrade:1926
+#, sh-format
+msgid "${bad} of ${total} entries of the config fragment do not take effect."
+msgstr "配置片段的 ${total} 个条目中有 ${bad} 个未生效。"
+
+#: kernel_upgrade:1937
+msgid "The terminal editor needs an interactive terminal."
+msgstr "终端编辑器需要交互式终端。"
+
+#: kernel_upgrade:1938
+msgid "The configuration editor was closed with an error."
+msgstr "配置编辑器因错误而退出。"
+
+#: kernel_upgrade:1945
+msgid "No options were changed."
+msgstr "没有更改任何选项。"
+
+#: kernel_upgrade:1947
+#, sh-format
+msgid "Saved to ${USER_FRAGMENT}:"
+msgstr "已保存到 ${USER_FRAGMENT}："
+
+#: kernel_upgrade:1990
+msgid "Removing leftovers of an aborted reboot sequence..."
+msgstr "正在删除被中断的重启流程的残留..."
+
+#: kernel_upgrade:2001
+#, sh-format
+msgid "Container detected: the running kernel ${running} belongs to the host. Kernels built here are not booted by this container."
+msgstr "检测到容器：正在运行的内核 ${running} 属于宿主机。此容器不会启动在这里构建的内核。"
+
+#: kernel_upgrade:2012
+msgid "A safety reboot is needed. All downloads are done first, so the build continues afterwards even without a network."
+msgstr "需要进行安全重启。所有下载会先完成，这样之后即使没有网络也能继续构建。"
+
+#: kernel_upgrade:2019
+msgid "Resolve version & dependencies"
+msgstr "确定版本和依赖"
+
+#: kernel_upgrade:2043
+#, sh-format
+msgid "Kernel sources ${KERNEL_VERSION} are already present - no network needed."
+msgstr "内核源码 ${KERNEL_VERSION} 已存在 - 无需网络。"
+
+#: kernel_upgrade:2046
+msgid "--dry-run needs curl and jq."
+msgstr "--dry-run 需要 curl 和 jq。"
+
+#: kernel_upgrade:2057 kernel_upgrade:2085
+#, sh-format
+msgid "Invalid kernel version: ${KERNEL_VERSION}"
+msgstr "无效的内核版本：${KERNEL_VERSION}"
+
+#: kernel_upgrade:2060
+#, sh-format
+msgid "Kernel ${KERNEL_VERSION} is already built/installed!"
+msgstr "内核 ${KERNEL_VERSION} 已构建/安装！"
+
+#: kernel_upgrade:2062
+msgid "Rebuild anyway?"
+msgstr "仍要重新构建吗？"
+
+#: kernel_upgrade:2064
+msgid "The system is up to date - nothing to do."
+msgstr "系统已是最新 - 无需操作。"
+
+#: kernel_upgrade:2068
+msgid "Select an alternative version or type one manually:"
+msgstr "选择其他版本或手动输入："
+
+#: kernel_upgrade:2072
+#, sh-format
+msgid "Rebuild ${KERNEL_VERSION}"
+msgstr "重新构建 ${KERNEL_VERSION}"
+
+#: kernel_upgrade:2073
+msgid "Quit"
+msgstr "退出"
+
+#: kernel_upgrade:2074
+msgid "Selection or version (e.g. 6.12.1)"
+msgstr "选择或版本（例如 6.12.1）"
+
+#: kernel_upgrade:2104
+#, sh-format
+msgid "Using version: ${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+msgstr "使用版本：${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+
+#: kernel_upgrade:2114
+#, sh-format
+msgid "Download: ${DL_URL}"
+msgstr "下载：${DL_URL}"
+
+#: kernel_upgrade:2116
+#, sh-format
+msgid "Download servers (in this order): ${servers}"
+msgstr "下载服务器（按此顺序）：${servers}"
+
+#: kernel_upgrade:2118
+#, sh-format
+msgid "Build directory: ${WORK} (make -j${CPUCORES} bindeb-pkg)"
+msgstr "构建目录：${WORK}（make -j${CPUCORES} bindeb-pkg）"
+
+#: kernel_upgrade:2120
+msgid "Then safety reboot:"
+msgstr "然后安全重启："
+
+#: kernel_upgrade:2124
+msgid "Dry run finished - nothing was changed."
+msgstr "模拟运行结束 - 未做任何更改。"
+
+#: kernel_upgrade:2129
+msgid "There is probably not enough free disk space for this kernel upgrade."
+msgstr "此次内核升级可能没有足够的可用磁盘空间。"
+
+#: kernel_upgrade:2130
+msgid "Tip: choose a build folder on a larger drive with --build-dir (or in the GUI)."
+msgstr "提示：可用 --build-dir（或在图形界面中）选择更大磁盘上的构建目录。"
+
+#: kernel_upgrade:2131
+msgid "Continue anyway?"
+msgstr "仍要继续吗？"
+
+#: kernel_upgrade:2142
+#, sh-format
+msgid "${WORK} is a file and cannot be used as build folder. Please choose another build folder (--build-dir)."
+msgstr "${WORK} 是一个文件，不能用作构建目录。请选择其他构建目录（--build-dir）。"
+
+#: kernel_upgrade:2145
+#, sh-format
+msgid "${WORK} already exists and does not belong to kernel_upgrade. Please choose another build folder (--build-dir)."
+msgstr "${WORK} 已存在且不属于 kernel_upgrade。请选择其他构建目录（--build-dir）。"
+
+#: kernel_upgrade:2147
+#, sh-format
+msgid "Cannot create build folder ${WORK}."
+msgstr "无法创建构建目录 ${WORK}。"
+
+#: kernel_upgrade:2152
+#, sh-format
+msgid "Found finished kernel packages for ${EXPECT_REL}."
+msgstr "找到 ${EXPECT_REL} 已构建好的内核软件包。"
+
+#: kernel_upgrade:2153
+msgid "Skip build and only install & sign?"
+msgstr "跳过构建，只安装并签名吗？"
+
+#: kernel_upgrade:2157
+#, sh-format
+msgid "--install-only: no finished packages for ${EXPECT_REL} found in ${WORK}."
+msgstr "--install-only：在 ${WORK} 中找不到 ${EXPECT_REL} 已构建好的软件包。"
+
+#: kernel_upgrade:2169
+#, sh-format
+msgid "${TARBALL} is already present and verified."
+msgstr "${TARBALL} 已存在且已验证。"
+
+#: kernel_upgrade:2183
+#, sh-format
+msgid "Mirror ${host} not usable - trying the next one."
+msgstr "镜像 ${host} 不可用 - 尝试下一个。"
+
+#: kernel_upgrade:2186
+#, sh-format
+msgid "Downloading from: ${url}/"
+msgstr "正在从以下地址下载：${url}/"
+
+#: kernel_upgrade:2188
+#, sh-format
+msgid "Download from ${base} failed."
+msgstr "从 ${base} 下载失败。"
+
+#: kernel_upgrade:2190
+msgid "Kernel sources could not be downloaded from any server."
+msgstr "无法从任何服务器下载内核源码。"
+
+#: kernel_upgrade:2196
+#, sh-format
+msgid "Checksum mismatch for ${TARBALL}! File deleted - please run again."
+msgstr "${TARBALL} 的校验和不匹配！文件已删除 - 请重新运行。"
+
+#: kernel_upgrade:2198
+msgid "SHA256 checksum verified."
+msgstr "SHA256 校验和已验证。"
+
+#: kernel_upgrade:2200
+#, sh-format
+msgid "No checksum found for ${TARBALL} - skipping verification."
+msgstr "找不到 ${TARBALL} 的校验和 - 跳过验证。"
+
+#: kernel_upgrade:2232
+#, sh-format
+msgid "Package ${p} is not available in the repositories - skipped."
+msgstr "软件源中没有软件包 ${p} - 已跳过。"
+
+#: kernel_upgrade:2241
+#, sh-format
+msgid "Error: required tool missing: ${t}"
+msgstr "错误：缺少必需的工具：${t}"
+
+#: kernel_upgrade:2280
+#, sh-format
+msgid "Using custom fragment: ${USER_FRAGMENT}"
+msgstr "使用自定义片段：${USER_FRAGMENT}"
+
+#: kernel_upgrade:2296
+#, sh-format
+msgid "Compile kernel ${KREL} (-j${CPUCORES})"
+msgstr "编译内核 ${KREL}（-j${CPUCORES}）"
+
+#: kernel_upgrade:2299
+#, sh-format
+msgid "Build failed. Full log: ${WORK}/build.log"
+msgstr "构建失败。完整日志：${WORK}/build.log"
+
+#: kernel_upgrade:2310
+#, sh-format
+msgid "No kernel package for ${KREL} found in ${WORK}."
+msgstr "在 ${WORK} 中找不到 ${KREL} 的内核软件包。"
+
+#: kernel_upgrade:2313
+msgid "Install kernel"
+msgstr "安装内核"
+
+#: kernel_upgrade:2321
+msgid "Not a UEFI system - skipping signing."
+msgstr "不是 UEFI 系统 - 跳过签名。"
+
+#: kernel_upgrade:2330
+msgid "Sign kernel"
+msgstr "为内核签名"
+
+#: kernel_upgrade:2334
+msgid "Skipped."
+msgstr "已跳过。"
+
+#: kernel_upgrade:2338
+msgid "Clean up"
+msgstr "清理"
+
+#: kernel_upgrade:2344
+#, sh-format
+msgid "Source tree removed. Packages are in ${WORK}."
+msgstr "源码树已删除。软件包位于 ${WORK}。"
+
+#: kernel_upgrade:2349
+msgid "Kernel upgrade completed successfully!"
+msgstr "内核升级成功完成！"
+
+#: kernel_upgrade:2350
+#, sh-format
+msgid "Installed: ${KREL}"
+msgstr "已安装：${KREL}"
+
+#: kernel_upgrade:2352
+#, sh-format
+msgid "Build time: ${mins} min ${secs} s"
+msgstr "构建用时：${mins} 分 ${secs} 秒"
+
+#: kernel_upgrade:2355
+msgid "IMPORTANT: on the next reboot select 'Enroll MOK' in the blue MOK manager and enter the one-time password!"
+msgstr "重要：下次重启时，请在蓝色的 MOK 管理器中选择“Enroll MOK”，并输入一次性密码！"
+
+#: kernel_upgrade:2358
+msgid "Reboot the system to use the new kernel."
+msgstr "请重启系统以使用新内核。"
+
+#: kernel_upgrade_gui:82
+msgid "Automatic"
+msgstr "自动"
+
+#: kernel_upgrade_gui:410
+msgid "All options"
+msgstr "全部选项"
+
+#: kernel_upgrade_gui:411
+msgid "New in this kernel version"
+msgstr "此内核版本新增"
+
+#: kernel_upgrade_gui:412
+msgid "Set by olddefconfig"
+msgstr "由 olddefconfig 设置"
+
+#: kernel_upgrade_gui:413
+msgid "In my config fragment"
+msgstr "在我的配置片段中"
+
+#: kernel_upgrade_gui:414
+msgid "Unsaved changes"
+msgstr "未保存的更改"
+
+#: kernel_upgrade_gui:415
+msgid "Without effect"
+msgstr "未生效"
+
+#: kernel_upgrade_gui:418
+msgid "On (y)"
+msgstr "开启 (y)"
+
+#: kernel_upgrade_gui:418 kernel_upgrade_gui:419
+msgid "Off (n)"
+msgstr "关闭 (n)"
+
+#: kernel_upgrade_gui:419
+msgid "Built in (y)"
+msgstr "内置 (y)"
+
+#: kernel_upgrade_gui:419
+msgid "Module (m)"
+msgstr "模块 (m)"
+
+#: kernel_upgrade_gui:486 kernel_upgrade_gui:509
+msgid "Prepare"
+msgstr "准备"
+
+#: kernel_upgrade_gui:487
+msgid "Download the kernel sources and build the base configuration for the selected version"
+msgstr "下载内核源码并为所选版本生成基础配置"
+
+#: kernel_upgrade_gui:489
+msgid "Check"
+msgstr "检查"
+
+#: kernel_upgrade_gui:490
+msgid "Test with make olddefconfig which fragment entries take effect"
+msgstr "用 make olddefconfig 测试哪些片段条目生效"
+
+#: kernel_upgrade_gui:492
+msgid "Discard"
+msgstr "放弃"
+
+#: kernel_upgrade_gui:494
+msgid "Save"
+msgstr "保存"
+
+#: kernel_upgrade_gui:505
+msgid "Kernel configuration"
+msgstr "内核配置"
+
+#: kernel_upgrade_gui:506
+msgid "Change the options of the self-built kernel. The editor starts from the configuration of the distribution kernel, completed by make olddefconfig for the new kernel version. Your changes are saved to the config fragment that every build merges in."
+msgstr "修改自行构建内核的选项。编辑器以发行版内核的配置为起点，并通过 make olddefconfig 补全新内核版本的选项。你的更改会保存到每次构建都会合并的配置片段中。"
+
+#: kernel_upgrade_gui:532
+msgid "Search name or description …"
+msgstr "搜索名称或描述 …"
+
+#: kernel_upgrade_gui:573
+msgid "Back to the base value (removes the entry from the fragment)"
+msgstr "恢复为基础值（从片段中删除该条目）"
+
+#: kernel_upgrade_gui:580
+msgid "Help"
+msgstr "帮助"
+
+#: kernel_upgrade_gui:610
+#, python-brace-format
+msgid "choice: {title}"
+msgstr "选择组：{title}"
+
+#: kernel_upgrade_gui:612
+#, python-brace-format
+msgid "not offered by kernel {version}"
+msgstr "内核 {version} 未提供"
+
+#: kernel_upgrade_gui:616
+#, python-brace-format
+msgid "distribution: {value}"
+msgstr "发行版：{value}"
+
+#: kernel_upgrade_gui:618
+#, python-brace-format
+msgid "base: {value}"
+msgstr "基础：{value}"
+
+#: kernel_upgrade_gui:626
+msgid "new"
+msgstr "新增"
+
+#: kernel_upgrade_gui:627
+msgid "olddefconfig"
+msgstr "olddefconfig"
+
+#: kernel_upgrade_gui:628
+msgid "fragment"
+msgstr "片段"
+
+#: kernel_upgrade_gui:629
+msgid "unsaved"
+msgstr "未保存"
+
+#: kernel_upgrade_gui:630
+msgid "no effect"
+msgstr "未生效"
+
+#: kernel_upgrade_gui:637
+#, python-brace-format
+msgid "Wanted {wanted}, but the kernel sets {actual}: a dependency is missing or the option does not exist any more."
+msgstr "期望 {wanted}，但内核设置为 {actual}：缺少依赖或该选项已不存在。"
+
+#: kernel_upgrade_gui:656
+msgid "No help text available."
+msgstr "没有帮助文本。"
+
+#: kernel_upgrade_gui:683
+#, python-brace-format
+msgid "“{text}” is not a valid value for {symbol}."
+msgstr "“{text}”不是 {symbol} 的有效值。"
+
+#: kernel_upgrade_gui:825
+#, python-brace-format
+msgid "The configuration data could not be read: {reason}"
+msgstr "无法读取配置数据：{reason}"
+
+#: kernel_upgrade_gui:843
+msgid "All menus"
+msgstr "全部菜单"
+
+#: kernel_upgrade_gui:868
+#, python-brace-format
+msgid "Kernel {version} does not offer this option: one of its dependencies is switched off, or the option no longer exists. The entry stays in the fragment until you remove it with the reset button."
+msgstr "内核 {version} 不提供此选项：它的某个依赖已关闭，或该选项已不存在。在你用重置按钮删除之前，该条目会保留在片段中。"
+
+#: kernel_upgrade_gui:872
+msgid "Fragment entries without a matching option"
+msgstr "没有对应选项的片段条目"
+
+#: kernel_upgrade_gui:883
+#, python-brace-format
+msgid "{shown} shown · {total} options · {new} new in {version} · {changed} set by olddefconfig · {fragment} in the fragment"
+msgstr "显示 {shown} · 共 {total} 个选项 · {version} 新增 {new} · olddefconfig 设置 {changed} · 片段中 {fragment}"
+
+#: kernel_upgrade_gui:898
+#, python-brace-format
+msgid "Kernel {version} · {count} unsaved changes"
+msgstr "内核 {version} · {count} 处未保存的更改"
+
+#: kernel_upgrade_gui:899
+#, python-brace-format
+msgid "Kernel {version}"
+msgstr "内核 {version}"
+
+#: kernel_upgrade_gui:901
+#, python-brace-format
+msgid "Kernel {version} · not prepared yet"
+msgstr "内核 {version} · 尚未准备"
+
+#: kernel_upgrade_gui:907
+msgid "Choose a kernel version on the Upgrade page first."
+msgstr "请先在“升级”页面选择内核版本。"
+
+#: kernel_upgrade_gui:911
+#, python-brace-format
+msgid "Preparing kernel configuration {version}"
+msgstr "正在准备内核配置 {version}"
+
+#: kernel_upgrade_gui:920
+msgid "Checking the config fragment"
+msgstr "正在检查配置片段"
+
+#: kernel_upgrade_gui:930
+#, python-brace-format
+msgid "The config fragment could not be saved: {reason}"
+msgstr "无法保存配置片段：{reason}"
+
+#: kernel_upgrade_gui:942
+#, python-brace-format
+msgid "{count} changes saved to {path}"
+msgstr "已将 {count} 处更改保存到 {path}"
+
+#: kernel_upgrade_gui:964
+#, python-brace-format
+msgid "{count} fragment entries have no effect – see the filter “Without effect”."
+msgstr "{count} 个片段条目未生效 – 请查看“未生效”筛选。"
+
+#: kernel_upgrade_gui:968
+msgid "All entries of the config fragment take effect."
+msgstr "配置片段的所有条目均生效。"
+
+#: kernel_upgrade_gui:1004
+msgid "Refresh"
+msgstr "刷新"
+
+#: kernel_upgrade_gui:1010
+msgid "Menu"
+msgstr "菜单"
+
+#: kernel_upgrade_gui:1029
+msgid "Configuration"
+msgstr "配置"
+
+#: kernel_upgrade_gui:1032
+msgid "Log"
+msgstr "日志"
+
+#: kernel_upgrade_gui:1048
+msgid "Install script && GUI system-wide"
+msgstr "将脚本 && 图形界面安装到系统"
+
+#: kernel_upgrade_gui:1049
+msgid "Check for updates"
+msgstr "检查更新"
+
+#: kernel_upgrade_gui:1050 kernel_upgrade_gui:1063
+msgid "Remove autosign hook"
+msgstr "删除自动签名钩子"
+
+#: kernel_upgrade_gui:1053
+msgid "Open project page"
+msgstr "打开项目页面"
+
+#: kernel_upgrade_gui:1054
+msgid "About Kernel Upgrade"
+msgstr "关于 Kernel Upgrade"
+
+#: kernel_upgrade_gui:1060
+msgid "System-wide installation"
+msgstr "系统范围安装"
+
+#: kernel_upgrade_gui:1082
+msgid "Compile, install and Secure Boot sign mainline Linux kernels."
+msgstr "编译、安装主线 Linux 内核并为安全启动签名。"
+
+#: kernel_upgrade_gui:1095
+msgid "Running kernel"
+msgstr "正在运行的内核"
+
+#: kernel_upgrade_gui:1114
+msgid "Target version"
+msgstr "目标版本"
+
+#: kernel_upgrade_gui:1115
+msgid "Kernel version"
+msgstr "内核版本"
+
+#: kernel_upgrade_gui:1116
+msgid "Loading versions from kernel.org …"
+msgstr "正在从 kernel.org 加载版本 …"
+
+#: kernel_upgrade_gui:1118
+msgid "Custom version, e.g. 6.12.1"
+msgstr "自定义版本，例如 6.12.1"
+
+#: kernel_upgrade_gui:1124
+msgid "Options"
+msgstr "选项"
+
+#: kernel_upgrade_gui:1126
+msgid "Safety reboot with cleanup"
+msgstr "带清理的安全重启"
+
+#: kernel_upgrade_gui:1127
+msgid "Reboots once into the distribution kernel, removes all old custom kernels and continues the build automatically."
+msgstr "一次性重启到发行版内核，删除所有旧的自定义内核，然后自动继续构建。"
+
+#: kernel_upgrade_gui:1130
+msgid "Remove old custom kernels"
+msgstr "删除旧的自定义内核"
+
+#: kernel_upgrade_gui:1131
+msgid "Deletes earlier self-built kernels including modules, headers and build leftovers."
+msgstr "删除以前构建的内核及其模块、头文件和构建残留。"
+
+#: kernel_upgrade_gui:1133
+msgid "Also remove orphaned kernel packages"
+msgstr "同时删除孤立的内核软件包"
+
+#: kernel_upgrade_gui:1134 kernel_upgrade_gui:1374
+msgid "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed."
+msgstr "每次清理时：已不再安装的发行版内核的头文件、工具和配置残留。"
+
+#: kernel_upgrade_gui:1136 kernel_upgrade_gui:1190
+msgid "Install autosign hook"
+msgstr "安装自动签名钩子"
+
+#: kernel_upgrade_gui:1137
+msgid "Automatically signs every newly installed kernel from now on."
+msgstr "今后自动为每个新安装的内核签名。"
+
+#: kernel_upgrade_gui:1140
+msgid "Install debug package"
+msgstr "安装调试包"
+
+#: kernel_upgrade_gui:1141
+msgid "Several GB - only needed for kernel debugging."
+msgstr "数 GB - 仅在调试内核时需要。"
+
+#: kernel_upgrade_gui:1143
+msgid "Keep source tree"
+msgstr "保留源码树"
+
+#: kernel_upgrade_gui:1144
+msgid "Otherwise it is deleted after a successful build (saves up to 40 GB)."
+msgstr "否则构建成功后会被删除（可节省最多 40 GB）。"
+
+#: kernel_upgrade_gui:1146
+msgid "Parallel build jobs"
+msgstr "并行编译任务"
+
+#: kernel_upgrade_gui:1148
+msgid "Build folder"
+msgstr "构建目录"
+
+#: kernel_upgrade_gui:1151
+msgid "Use the default folder"
+msgstr "使用默认目录"
+
+#: kernel_upgrade_gui:1154
+msgid "Change …"
+msgstr "更改 …"
+
+#: kernel_upgrade_gui:1160
+msgid "Download server"
+msgstr "下载服务器"
+
+#: kernel_upgrade_gui:1161
+msgid "For the kernel sources. “Automatic” uses a mirror in China on Chinese systems; the checksum always comes from kernel.org."
+msgstr "用于内核源码。“自动”在中文系统上使用中国境内的镜像；校验和始终来自 kernel.org。"
+
+#: kernel_upgrade_gui:1174
+msgid "Disk space needed (estimate)"
+msgstr "所需磁盘空间（估算）"
+
+#: kernel_upgrade_gui:1175
+msgid "For download, build and installation. Areas on the same drive are added up."
+msgstr "用于下载、构建和安装。同一磁盘上的区域会合并计算。"
+
+#: kernel_upgrade_gui:1185
+msgid "MOK key"
+msgstr "MOK 密钥"
+
+#: kernel_upgrade_gui:1186
+msgid "Autosign hook"
+msgstr "自动签名钩子"
+
+#: kernel_upgrade_gui:1218
+msgid "Installed kernels"
+msgstr "已安装的内核"
+
+#: kernel_upgrade_gui:1219
+msgid "Distribution kernels are never modified by this app."
+msgstr "此应用从不修改发行版内核。"
+
+#: kernel_upgrade_gui:1220
+msgid "Clean up everything"
+msgstr "全部清理"
+
+#: kernel_upgrade_gui:1221
+msgid "Removes all custom kernels except the running one and all leftovers"
+msgstr "删除除正在运行的内核以外的所有自定义内核及全部残留"
+
+#: kernel_upgrade_gui:1227
+msgid "Leftovers without a kernel"
+msgstr "没有内核的残留"
+
+#: kernel_upgrade_gui:1228
+msgid "Orphaned module, header or debug directories of earlier builds."
+msgstr "以前构建遗留的孤立模块、头文件或调试目录。"
+
+#: kernel_upgrade_gui:1242 kernel_upgrade_gui:1661
+msgid "Host kernel (container)"
+msgstr "宿主机内核（容器）"
+
+#: kernel_upgrade_gui:1244 kernel_upgrade_gui:1662
+msgid "Not installed in /boot"
+msgstr "未安装在 /boot 中"
+
+#: kernel_upgrade_gui:1246 kernel_upgrade_gui:1660
+msgid "Custom build"
+msgstr "自定义构建"
+
+#: kernel_upgrade_gui:1246
+msgid "Distribution"
+msgstr "发行版"
+
+#: kernel_upgrade_gui:1247
+msgid " · running"
+msgstr " · 运行中"
+
+#: kernel_upgrade_gui:1250
+msgid "Sign with MOK"
+msgstr "使用 MOK 签名"
+
+#: kernel_upgrade_gui:1252
+#, python-brace-format
+msgid "Signing {v}"
+msgstr "正在为 {v} 签名"
+
+#: kernel_upgrade_gui:1255 kernel_upgrade_gui:1267 kernel_upgrade_gui:1760
+msgid "Remove"
+msgstr "删除"
+
+#: kernel_upgrade_gui:1265
+msgid "No kernel image present any more"
+msgstr "内核映像已不存在"
+
+#: kernel_upgrade_gui:1269
+#, python-brace-format
+msgid "Removing leftovers of {v}"
+msgstr "正在删除 {v} 的残留"
+
+#: kernel_upgrade_gui:1287
+msgid "Ready"
+msgstr "就绪"
+
+#: kernel_upgrade_gui:1293 kernel_upgrade_gui:1696
+msgid "Cancel"
+msgstr "取消"
+
+#: kernel_upgrade_gui:1305
+msgid "Send"
+msgstr "发送"
+
+#: kernel_upgrade_gui:1322
+msgid "Send input to the script …"
+msgstr "向脚本发送输入 …"
+
+#: kernel_upgrade_gui:1325
+msgid "Enter password and press Enter"
+msgstr "输入密码并按 Enter"
+
+#: kernel_upgrade_gui:1343
+#, python-brace-format
+msgid "no output (code {returncode})"
+msgstr "无输出（代码 {returncode}）"
+
+#: kernel_upgrade_gui:1349
+msgid "Enabled"
+msgstr "已启用"
+
+#: kernel_upgrade_gui:1350
+msgid "Disabled"
+msgstr "已关闭"
+
+#: kernel_upgrade_gui:1351
+msgid "No UEFI"
+msgstr "无 UEFI"
+
+#: kernel_upgrade_gui:1352
+msgid "Unknown"
+msgstr "未知"
+
+#: kernel_upgrade_gui:1354
+msgid "Enrolled"
+msgstr "已注册"
+
+#: kernel_upgrade_gui:1355
+msgid "Enrollment pending"
+msgstr "等待注册"
+
+#: kernel_upgrade_gui:1356
+msgid "Present, not enrolled"
+msgstr "已存在，未注册"
+
+#: kernel_upgrade_gui:1357
+msgid "Missing"
+msgstr "缺失"
+
+#: kernel_upgrade_gui:1360
+msgid "Installed"
+msgstr "已安装"
+
+#: kernel_upgrade_gui:1361
+msgid "Outdated"
+msgstr "已过时"
+
+#: kernel_upgrade_gui:1362
+msgid "Not installed"
+msgstr "未安装"
+
+#: kernel_upgrade_gui:1364
+msgid "Update"
+msgstr "更新"
+
+#: kernel_upgrade_gui:1364
+msgid "Install"
+msgstr "安装"
+
+#: kernel_upgrade_gui:1369
+msgid "From custom build"
+msgstr "来自自定义构建"
+
+#: kernel_upgrade_gui:1370
+msgid "Will be restored to the distribution version during cleanup."
+msgstr "清理时将恢复为发行版版本。"
+
+#: kernel_upgrade_gui:1375
+#, python-brace-format
+msgid " Currently found: {orphans} packages."
+msgstr " 当前发现：{orphans} 个软件包。"
+
+#: kernel_upgrade_gui:1376
+msgid " None found at the moment."
+msgstr " 目前未发现。"
+
+#: kernel_upgrade_gui:1387
+#, python-brace-format
+msgid "Could not read status: {reason}"
+msgstr "无法读取状态：{reason}"
+
+#: kernel_upgrade_gui:1418
+#, python-brace-format
+msgid "Settings could not be saved: {exc}"
+msgstr "无法保存设置：{exc}"
+
+#: kernel_upgrade_gui:1453
+msgid "Choose build folder"
+msgstr "选择构建目录"
+
+#: kernel_upgrade_gui:1473
+msgid "The folder is not empty - the build uses the subfolder “kernel_upgrade_build”."
+msgstr "该目录不为空 - 构建将使用子目录“kernel_upgrade_build”。"
+
+#: kernel_upgrade_gui:1498
+#, python-brace-format
+msgid "~{need} needed · {free} free"
+msgstr "需要约 {need} · 可用 {free}"
+
+#: kernel_upgrade_gui:1500
+#, python-brace-format
+msgid "{path} – not enough space"
+msgstr "{path} – 空间不足"
+
+#: kernel_upgrade_gui:1504
+msgid "On the next reboot choose “Enroll MOK” in the blue MOK manager and enter the one-time password."
+msgstr "下次重启时，请在蓝色的 MOK 管理器中选择“Enroll MOK”，并输入一次性密码。"
+
+#: kernel_upgrade_gui:1508
+msgid "An aborted reboot sequence is still armed (autostart entry and one-time GRUB boot)."
+msgstr "一个被中断的重启流程仍处于待执行状态（自动启动条目和一次性 GRUB 启动）。"
+
+#: kernel_upgrade_gui:1509
+msgid "Clean up now"
+msgstr "立即清理"
+
+#: kernel_upgrade_gui:1514
+#, python-brace-format
+msgid "Kernel Upgrade {latest} is available (installed: {current})."
+msgstr "Kernel Upgrade {latest} 可用（已安装：{current}）。"
+
+#: kernel_upgrade_gui:1515
+msgid "Update now"
+msgstr "立即更新"
+
+#: kernel_upgrade_gui:1552
+#, python-brace-format
+msgid "Update {short_version}"
+msgstr "更新到 {short_version}"
+
+#: kernel_upgrade_gui:1553
+msgid "Update script and GUI to the latest version"
+msgstr "将脚本和图形界面更新到最新版本"
+
+#: kernel_upgrade_gui:1560
+msgid "Git checkout: please update with “git pull”."
+msgstr "git 检出：请使用“git pull”更新。"
+
+#: kernel_upgrade_gui:1562
+msgid "No write permission for the installed script."
+msgstr "没有已安装脚本的写入权限。"
+
+#: kernel_upgrade_gui:1564
+msgid "Update server not reachable."
+msgstr "无法连接更新服务器。"
+
+#: kernel_upgrade_gui:1566
+#, python-brace-format
+msgid "Kernel Upgrade is up to date ({short_version})."
+msgstr "Kernel Upgrade 已是最新（{short_version}）。"
+
+#: kernel_upgrade_gui:1570
+msgid "Updating Kernel Upgrade"
+msgstr "正在更新 Kernel Upgrade"
+
+#: kernel_upgrade_gui:1578
+msgid "Kernel Upgrade has been updated"
+msgstr "Kernel Upgrade 已更新"
+
+#: kernel_upgrade_gui:1579
+msgid "The new version of the interface is installed. Restart now to use it?"
+msgstr "新版本的界面已安装。现在重新启动以使用它吗？"
+
+#: kernel_upgrade_gui:1580
+msgid "Restart"
+msgstr "重新启动"
+
+#: kernel_upgrade_gui:1584
+msgid "A task is still running."
+msgstr "仍有任务正在运行。"
+
+#: kernel_upgrade_gui:1603
+msgid "Waiting for network connection …"
+msgstr "正在等待网络连接 …"
+
+#: kernel_upgrade_gui:1621
+msgid "Latest stable version (automatic)"
+msgstr "最新稳定版（自动）"
+
+#: kernel_upgrade_gui:1623
+msgid "kernel.org not reachable"
+msgstr "无法连接 kernel.org"
+
+#: kernel_upgrade_gui:1624
+msgid "Custom version …"
+msgstr "自定义版本 …"
+
+#: kernel_upgrade_gui:1663
+msgid "Distribution kernel"
+msgstr "发行版内核"
+
+#: kernel_upgrade_gui:1669
+msgid "Up to date"
+msgstr "已是最新"
+
+#: kernel_upgrade_gui:1670
+#, python-brace-format
+msgid "The latest stable version {latest} is already installed."
+msgstr "最新稳定版 {latest} 已安装。"
+
+#: kernel_upgrade_gui:1672
+msgid "Update available"
+msgstr "有可用更新"
+
+#: kernel_upgrade_gui:1673
+#, python-brace-format
+msgid "Latest stable version on kernel.org: {latest}"
+msgstr "kernel.org 上的最新稳定版：{latest}"
+
+#: kernel_upgrade_gui:1680
+msgid "Choose a version"
+msgstr "选择版本"
+
+#: kernel_upgrade_gui:1682
+#, python-brace-format
+msgid "Rebuild {version}"
+msgstr "重新构建 {version}"
+
+#: kernel_upgrade_gui:1684
+msgid "Build & install"
+msgstr "构建并安装"
+
+#: kernel_upgrade_gui:1686
+#, python-brace-format
+msgid "Build & install {version}"
+msgstr "构建并安装 {version}"
+
+#: kernel_upgrade_gui:1715
+#, python-brace-format
+msgid "Building kernel {version}"
+msgstr "正在构建内核 {version}"
+
+#: kernel_upgrade_gui:1722
+msgid "Probably not enough disk space"
+msgstr "磁盘空间可能不足"
+
+#: kernel_upgrade_gui:1723
+#, python-brace-format
+msgid ""
+"According to the estimate there is not enough space for: {areas}.\n"
+"\n"
+"Use “Build folder” to choose a folder on a larger drive."
+msgstr ""
+"根据估算，以下部分空间不足：{areas}。\n"
+"\n"
+"请通过“构建目录”选择更大磁盘上的目录。"
+
+#: kernel_upgrade_gui:1724
+msgid "Build anyway"
+msgstr "仍要构建"
+
+#: kernel_upgrade_gui:1733
+msgid "The computer is going to reboot"
+msgstr "计算机即将重启"
+
+#: kernel_upgrade_gui:1734
+#, python-brace-format
+msgid ""
+"All downloads are done first. After a 10 second countdown the system then reboots once into the distribution kernel {stock}. After login this app opens again, removes the old custom kernels and continues the build – even if the network is not up yet.\n"
+"\n"
+"Please save all open documents first."
+msgstr ""
+"所有下载会先完成。倒计时 10 秒后，系统将一次性重启到发行版内核 {stock}。登录后此应用会再次打开，删除旧的自定义内核并继续构建 – 即使网络尚未连接。\n"
+"\n"
+"请先保存所有打开的文档。"
+
+#: kernel_upgrade_gui:1735
+msgid "Reboot & build"
+msgstr "重启并构建"
+
+#: kernel_upgrade_gui:1746
+msgid "Clean up everything?"
+msgstr "全部清理吗？"
+
+#: kernel_upgrade_gui:1747
+msgid "Removes all custom kernels except the running one, orphaned modules/headers, old build leftovers and reverts an aborted reboot sequence. Distribution kernels stay untouched."
+msgstr "删除除正在运行的内核以外的所有自定义内核、孤立的模块/头文件和旧的构建残留，并撤销被中断的重启流程。发行版内核保持不变。"
+
+#: kernel_upgrade_gui:1749
+msgid ""
+"\n"
+"\n"
+"Orphaned packages of old distribution kernels are removed as well (option “Also remove orphaned kernel packages”)."
+msgstr ""
+"\n"
+"\n"
+"旧发行版内核的孤立软件包也会被删除（选项“同时删除孤立的内核软件包”）。"
+
+#: kernel_upgrade_gui:1751
+msgctxt "button"
+msgid "Clean up"
+msgstr "清理"
+
+#: kernel_upgrade_gui:1752
+msgid "Cleanup"
+msgstr "清理"
+
+#: kernel_upgrade_gui:1758
+#, python-brace-format
+msgid "Remove kernel {version}?"
+msgstr "删除内核 {version} 吗？"
+
+#: kernel_upgrade_gui:1759
+msgid "Kernel image, modules, headers and debug symbols of this version will be deleted."
+msgstr "将删除此版本的内核映像、模块、头文件和调试符号。"
+
+#: kernel_upgrade_gui:1761
+#, python-brace-format
+msgid "Removing {version}"
+msgstr "正在删除 {version}"
+
+#: kernel_upgrade_gui:1765
+msgid "Resuming after reboot"
+msgstr "重启后继续"
+
+#: kernel_upgrade_gui:1774
+msgid "A task is already running."
+msgstr "已有任务正在运行。"
+
+#: kernel_upgrade_gui:1827
+#, python-brace-format
+msgid "Step {num}/{total} · {title}"
+msgstr "第 {num}/{total} 步 · {title}"
+
+#: kernel_upgrade_gui:1831
+msgid "Reboot imminent …"
+msgstr "即将重启 …"
+
+#: kernel_upgrade_gui:1844
+#, python-brace-format
+msgid "{task_title}: finished"
+msgstr "{task_title}：已完成"
+
+#: kernel_upgrade_gui:1846
+#, python-brace-format
+msgid "{task_title}: failed or cancelled (code {code})"
+msgstr "{task_title}：失败或已取消（代码 {code}）"
+
+#: kernel_upgrade_gui:1861
+msgid "A task is still running"
+msgstr "仍有任务正在运行"
+
+#: kernel_upgrade_gui:1862
+msgid "Closing will cancel the running task."
+msgstr "关闭将取消正在运行的任务。"
+
+#: kernel_upgrade_gui:1863
+msgid "Cancel task & close"
+msgstr "取消任务并关闭"
+
+#: kernel_upgrade_gui:1894
+msgid "kernel_upgrade not found"
+msgstr "找不到 kernel_upgrade"
+
+#: kernel_upgrade_gui:1895
+msgid "The script must be in the same folder as the GUI or in your PATH."
+msgstr "脚本必须与图形界面位于同一目录，或位于你的 PATH 中。"

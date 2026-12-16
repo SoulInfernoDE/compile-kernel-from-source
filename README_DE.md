@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.7.0)</h1>
+<h1 align="center">Kernel Upgrade (v4.8.0)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -22,6 +22,10 @@ Ein vollautomatisches Bash-Skript mit grafischer Oberfläche zum Kompilieren, In
 
 - **Waydroid Ready:** Integriert automatisch ein `.config`-Fragment für **Binder/BinderFS** und **NTSYNC**. Ein eigenes Fragment kann unter `~/.config/kernel_upgrade/config-fragment` abgelegt werden.
 
+- **🧩 Kernel-Konfigurations-Editor:** Kernel-Optionen in einem übersichtlich gruppierten Editor ändern (GUI-Seite „Konfiguration“) oder im Terminal (`--edit-config`, `make menuconfig`). Ausgangspunkt ist die Konfiguration des Distributions-Kernels, ergänzt durch `make olddefconfig` für die neue Kernel-Version; Optionen, die in dieser Version neu sind oder von `olddefconfig` gesetzt wurden, sind markiert. Suche, Filter und die Hilfetexte des Kernels sind dabei. Deine Änderungen landen im Konfigurations-Fragment, das jeder Bau einmischt; `--check-config` (oder „Prüfen“ in der GUI) zeigt, welche Einträge tatsächlich wirken.
+
+<p align="center"><img src="assets/screenshot_config.png" width="720" alt="Kernel-Konfigurations-Editor"></p>
+
 - **Secure Boot & DKMS Support:** Automatisierte MOK-Generierung (Machine Owner Key), Registrierungsprüfung und Signierung der Kernel-Images (`sbsign`). Die Schlüssel liegen als PEM und DER unter `/var/lib/shim-signed/mok/`, sodass auch DKMS-Module (z. B. DisplayLink `evdi`) signiert werden.
 
 - **🔄 Intelligente Versionsprüfung:** Erkennt, ob der Ziel-Kernel bereits läuft oder installiert ist, und schlägt Alternativen vor. Bereits gebaute Pakete werden wiederverwendet statt neu kompiliert.
@@ -38,7 +42,7 @@ Ein vollautomatisches Bash-Skript mit grafischer Oberfläche zum Kompilieren, In
 
 - **Autosign-Integration:** Installiert einen Post-Install-Hook, der zukünftige Kernel automatisch signiert.
 
-- **Mehrsprachig:** Skript und GUI folgen der Systemsprache. Alle Texte sind englisch und werden über einen gemeinsamen gettext-Katalog übersetzt (derzeit Deutsch); ohne Katalog bleibt alles englisch.
+- **Mehrsprachig:** Skript und GUI folgen der Systemsprache: Englisch, Deutsch, Französisch, Spanisch, Italienisch, Portugiesisch (Brasilien), Polnisch, Russisch, Chinesisch (vereinfacht) und Japanisch. Alle Texte sind englisch und werden über einen gemeinsamen gettext-Katalog übersetzt; ohne Katalog bleibt alles englisch.
 
 ## 🛠 Voraussetzungen
 
@@ -90,6 +94,12 @@ Verwalten
 --update / --no-update  Skript und GUI jetzt aktualisieren / Update-Prüfung überspringen
 --update-check          Nur melden, ob ein Update vorliegt (JSON)
 --version, -h, --help   Version bzw. Hilfe anzeigen
+
+Kernel-Konfiguration
+--edit-config           Kernel-Optionen im Terminal bearbeiten (make menuconfig);
+                        Änderungen landen im Konfigurations-Fragment
+--check-config          Zeigen, welche Einträge des Fragments wirksam sind
+--prepare-config        Nur Quellen und Daten für den GUI-Editor vorbereiten
 ```
 
 Umgebungsvariablen: `KU_BUILD_DIR` (Build-Verzeichnis), `KU_LOCALVERSION` (Suffix, Standard `-waydroid`), `KU_NO_UPDATE=1`, `KU_NET_WAIT` (Wartezeit auf das Netzwerk in Sekunden, Standard 60).
@@ -118,6 +128,8 @@ Nach Textänderungen den Katalog aktualisieren (braucht das Paket `gettext`):
 po/update-catalog.sh
 ```
 
+Außer Deutsch wurden die Übersetzungen maschinell erstellt und noch nicht von Muttersprachlern geprüft; Korrekturen sind willkommen.
+
 Das Skript listet alle noch nicht übersetzten Meldungen auf. Für eine neue Sprache `po/de.po` nach `po/<sprache>.po` kopieren, übersetzen und die Sprache in `po/update-catalog.sh` (`LANGS`) und in `kernel_upgrade` (`CATALOG_LANGS`) eintragen.
 
 ## 🔐 Secure Boot Hinweis
@@ -139,5 +151,6 @@ Der neue Kernel kann nun sicher gebootet werden.
 | `~/.mok_keys/` | Deine privaten UEFI-Schlüssel (PEM und DER) |
 | `/var/lib/shim-signed/mok/` | System-Pfad der Schlüssel für `sbsign`, `dkms` und `kmodsign` |
 | `/etc/kernel/postinst.d/sign_kernel_images` | Autosign-Hook |
-| `~/.config/kernel_upgrade/config-fragment` | Optionales eigenes Konfigurations-Fragment |
+| `~/.config/kernel_upgrade/config-fragment` | Eigenes Konfigurations-Fragment (schreibt der Konfigurations-Editor) |
+| `<Bauordner>/config-editor/` | Daten des Konfigurations-Editors: Distributions-, Basis- und Gesamt-Konfiguration |
 | `~/.local/share/locale/<sprache>/LC_MESSAGES/kernel_upgrade.mo` | Installierte Übersetzungskataloge |

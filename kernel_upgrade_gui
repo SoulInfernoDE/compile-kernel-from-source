@@ -27,7 +27,7 @@ try:
     import gi
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
-    from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
+    from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
     if (Adw.get_major_version(), Adw.get_minor_version()) < (1, 5):
         raise ImportError("libadwaita >= 1.5 required")
 except (ImportError, ValueError) as exc:
@@ -198,6 +198,17 @@ textview.ku-log, textview.ku-log text {
 textview.ku-log { font-family: monospace; font-size: 10pt; padding: 12px; }
 .ku-logframe { border-radius: 12px; border: 1px solid alpha(currentColor, 0.12); }
 .ku-password { box-shadow: inset 0 0 0 2px @warning_color; }
+.ku-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 8pt;
+  font-weight: 700;
+  background: alpha(currentColor, 0.08);
+}
+.ku-badge.accent { background: alpha(@accent_bg_color, 0.18); color: @accent_color; }
+.ku-badge.warning { background: alpha(@warning_bg_color, 0.20); color: @warning_color; }
+.ku-badge.success { background: alpha(@success_bg_color, 0.20); color: @success_color; }
+.ku-badge.error { background: alpha(@error_bg_color, 0.20); color: @error_color; }
 """
 
 ANSI_COLORS = {
@@ -391,6 +402,575 @@ class Runner:
             pass
 
 
+# --------------------------------------------------------------------------
+# Kernel configuration editor
+# --------------------------------------------------------------------------
+
+CONFIG_FILTERS = [
+    ("all", N_("All options")),
+    ("new", N_("New in this kernel version")),
+    ("olddefconfig", N_("Set by olddefconfig")),
+    ("fragment", N_("In my config fragment")),
+    ("unsaved", N_("Unsaved changes")),
+    ("problems", N_("Without effect")),
+]
+CONFIG_CHOICES = {
+    "bool": [("y", N_("On (y)")), ("n", N_("Off (n)"))],
+    "tristate": [("y", N_("Built in (y)")), ("m", N_("Module (m)")), ("n", N_("Off (n)"))],
+}
+CONFIG_VALUE_RE = re.compile(r"^(CONFIG_\w+)=(.*)$")
+CONFIG_UNSET_RE = re.compile(r"^# (CONFIG_\w+) is not set$")
+CONFIG_EDITOR_HEADING = "# Changed with the kernel_upgrade config editor"
+
+
+def config_line(symbol, value):
+    return f"# {symbol} is not set" if value == "n" else f"{symbol}={value}"
+
+
+def write_config_fragment(path, start_text, changes, removals):
+    """Same rules as the script: keep comments and order, change, add or remove entries."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        lines = start_text.splitlines()
+    out, done = [], set()
+    for line in lines:
+        match = CONFIG_VALUE_RE.match(line.strip()) or CONFIG_UNSET_RE.match(line.strip())
+        if match:
+            symbol = match.group(1)
+            if symbol in removals:
+                continue
+            if symbol in changes:
+                out.append(config_line(symbol, changes[symbol]))
+                done.add(symbol)
+                continue
+        out.append(line)
+    added = [symbol for symbol in changes if symbol not in done]
+    if added:
+        if CONFIG_EDITOR_HEADING not in out:
+            out += ["#", CONFIG_EDITOR_HEADING, "#"]
+        out += [config_line(symbol, changes[symbol]) for symbol in added]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out).rstrip("\n") + "\n")
+    os.replace(tmp, path)
+
+
+class ConfigItem(GObject.Object):
+    """One line of the option list: a menu title, a heading or an option."""
+
+    def __init__(self, kind, key, depth):
+        super().__init__()
+        self.kind, self.key, self.depth = kind, key, depth
+
+
+class ConfigEditor(Gtk.Box):
+    def __init__(self, window):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.window = window
+        self.meta = None
+        self.pending = {}        # unsaved values
+        self.removed = set()     # fragment entries to drop on save
+        self.problems = {}       # symbol -> (wanted, actual) from the last check
+        self.check_results = {}
+        self.positions = {}
+        self.menu_index = 0      # 0 = all menus
+        self.choice_members = {}
+
+        bar = Gtk.Box(spacing=8, margin_top=12, margin_bottom=6, margin_start=18, margin_end=18)
+        self.title_label = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
+        self.title_label.add_css_class("title-4")
+        bar.append(self.title_label)
+        self.prepare_button = Gtk.Button(label=_("Prepare"), tooltip_text=_(
+            "Download the kernel sources and build the base configuration for the selected version"))
+        self.prepare_button.connect("clicked", lambda *_unused: self.prepare())
+        self.check_button = Gtk.Button(label=_("Check"), tooltip_text=_(
+            "Test with make olddefconfig which fragment entries take effect"))
+        self.check_button.connect("clicked", lambda *_unused: self.check())
+        self.discard_button = Gtk.Button(label=_("Discard"))
+        self.discard_button.connect("clicked", lambda *_unused: self.discard())
+        self.save_button = Gtk.Button(label=_("Save"))
+        self.save_button.add_css_class("suggested-action")
+        self.save_button.connect("clicked", lambda *_unused: self.save())
+        for button in (self.prepare_button, self.check_button, self.discard_button, self.save_button):
+            bar.append(button)
+        window.busy_widgets += [self.prepare_button, self.check_button, self.save_button]
+        self.append(bar)
+
+        self.pages = Gtk.Stack(vexpand=True)
+        self.empty_page = Adw.StatusPage(
+            icon_name="document-properties-symbolic",
+            title=_("Kernel configuration"),
+            description=_("Change the options of the self-built kernel. The editor starts from the configuration of the "
+                          "distribution kernel, completed by make olddefconfig for the new kernel version. Your changes "
+                          "are saved to the config fragment that every build merges in."))
+        start = Gtk.Button(label=_("Prepare"), halign=Gtk.Align.CENTER)
+        start.add_css_class("pill")
+        start.add_css_class("suggested-action")
+        start.connect("clicked", lambda *_unused: self.prepare())
+        window.busy_widgets.append(start)
+        self.empty_page.set_child(start)
+        self.pages.add_named(self.empty_page, "empty")
+        self.pages.add_named(self._build_editor(), "editor")
+        self.append(self.pages)
+        self._update_buttons()
+
+    # ------------------------------------------------------------- layout
+    def _build_editor(self):
+        paned = Gtk.Paned(position=270, shrink_start_child=False, resize_start_child=False)
+        self.menu_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+        self.menu_list.add_css_class("navigation-sidebar")
+        self.menu_list.connect("row-selected", self._on_menu_selected)
+        side = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.menu_list)
+        paned.set_start_child(side)
+
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
+                        margin_start=12, margin_end=12, margin_bottom=12)
+        tools = Gtk.Box(spacing=8)
+        self.search = Gtk.SearchEntry(hexpand=True, placeholder_text=_("Search name or description …"))
+        self.search.connect("search-changed", lambda *_unused: self.rebuild())
+        self.filter_drop = Gtk.DropDown.new_from_strings([_(label) for _key, label in CONFIG_FILTERS])
+        self.filter_drop.connect("notify::selected", lambda *_unused: self.rebuild())
+        tools.append(self.search)
+        tools.append(self.filter_drop)
+        right.append(tools)
+        self.summary = Gtk.Label(xalign=0, wrap=True)
+        self.summary.add_css_class("dim-label")
+        right.append(self.summary)
+
+        self.store = Gio.ListStore(item_type=ConfigItem)
+        factory = Gtk.SignalListItemFactory()
+        factory.connect("setup", self._row_setup)
+        factory.connect("bind", self._row_bind)
+        factory.connect("unbind", self._row_unbind)
+        self.list_view = Gtk.ListView(model=Gtk.NoSelection(model=self.store), factory=factory)
+        self.list_view.add_css_class("ku-config-list")
+        right.append(Gtk.ScrolledWindow(vexpand=True, child=self.list_view))
+        paned.set_end_child(right)
+        return paned
+
+    def _row_setup(self, _factory, list_item):
+        row = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4, margin_end=6)
+        row.heading = Gtk.Label(xalign=0, hexpand=True, wrap=True)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+        row.title = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        row.sub = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        row.sub.add_css_class("dim-label")
+        row.sub.add_css_class("caption")
+        texts.append(row.title)
+        texts.append(row.sub)
+        row.texts = texts
+        row.badges = Gtk.Box(spacing=4, valign=Gtk.Align.CENTER)
+        row.drop = Gtk.DropDown(valign=Gtk.Align.CENTER)
+        row.entry = Gtk.Entry(valign=Gtk.Align.CENTER, width_chars=16)
+        row.entry.connect("activate", lambda entry: self._entry_commit(row))
+        focus = Gtk.EventControllerFocus()
+        focus.connect("leave", lambda *_unused: self._entry_commit(row))
+        row.entry.add_controller(focus)
+        row.reset = Gtk.Button(icon_name="edit-undo-symbolic", valign=Gtk.Align.CENTER,
+                               tooltip_text=_("Back to the base value (removes the entry from the fragment)"))
+        row.reset.add_css_class("flat")
+        row.reset.connect("clicked", lambda *_unused: self.reset(row.symbol))
+        row.help_label = Gtk.Label(wrap=True, selectable=True, max_width_chars=70, xalign=0)
+        help_box = Gtk.ScrolledWindow(child=row.help_label, propagate_natural_height=True,
+                                      max_content_height=360, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        row.help = Gtk.MenuButton(icon_name="help-about-symbolic", valign=Gtk.Align.CENTER,
+                                  popover=Gtk.Popover(child=help_box), tooltip_text=_("Help"))
+        row.help.add_css_class("flat")
+        for widget in (row.heading, texts, row.badges, row.drop, row.entry, row.reset, row.help):
+            row.append(widget)
+        row.symbol = None
+        row.drop_handler = None
+        list_item.set_child(row)
+
+    def _row_bind(self, _factory, list_item):
+        row, item = list_item.get_child(), list_item.get_item()
+        row.set_margin_start(12 + 18 * item.depth)
+        is_option = item.kind == "sym"
+        row.heading.set_visible(not is_option)
+        for widget in (row.texts, row.badges, row.drop, row.entry, row.reset, row.help):
+            widget.set_visible(is_option)
+        for cls in ("heading", "dim-label"):
+            row.heading.remove_css_class(cls)
+        if not is_option:
+            row.symbol = None
+            row.heading.set_label(item.key)
+            row.heading.add_css_class("heading" if item.kind == "menu" else "dim-label")
+            return
+        symbol = item.key
+        info = self.meta["symbols"][symbol]
+        row.symbol = symbol
+        row.title.set_label(info["prompt"])
+        row.title.set_tooltip_text(info["prompt"])
+        value = self.value(symbol)
+        notes = [symbol]
+        if info.get("choice_prompt"):
+            notes.append(_("choice: {title}").format(title=info["choice_prompt"]))
+        if info.get("unavailable"):
+            notes.append(_("not offered by kernel {version}").format(version=self.meta["version"]))
+        stock = self.meta["stock"].get(symbol)
+        base = self.meta["base"].get(symbol, "n")
+        if stock is not None and stock != base:
+            notes.append(_("distribution: {value}").format(value=stock))
+        if self.in_fragment(symbol) and value != base:
+            notes.append(_("base: {value}").format(value=base))
+        row.sub.set_label(" · ".join(notes))
+
+        child = row.badges.get_first_child()
+        while child:
+            row.badges.remove(child)
+            child = row.badges.get_first_child()
+        for text, cls, show in (
+                (_("new"), "accent", symbol not in self.meta["stock"]),
+                (_("olddefconfig"), "warning", stock is not None and stock != base),
+                (_("fragment"), "success", self.in_fragment(symbol)),
+                (_("unsaved"), "accent", symbol in self.pending or symbol in self.removed),
+                (_("no effect"), "error", symbol in self.problems)):
+            if show:
+                badge = Gtk.Label(label=text)
+                badge.add_css_class("ku-badge")
+                badge.add_css_class(cls)
+                if cls == "error":
+                    wanted, actual = self.problems[symbol]
+                    badge.set_tooltip_text(_("Wanted {wanted}, but the kernel sets {actual}: a dependency is missing "
+                                             "or the option does not exist any more.").format(wanted=wanted, actual=actual))
+                row.badges.append(badge)
+
+        if row.drop_handler:
+            row.drop.disconnect(row.drop_handler)
+            row.drop_handler = None
+        choices = CONFIG_CHOICES.get(info["type"])
+        row.drop.set_visible(bool(choices))
+        row.entry.set_visible(not choices)
+        if choices:
+            keys = [key for key, _label in choices]
+            row.drop.set_model(Gtk.StringList.new([_(label) for _key, label in choices]))
+            row.drop.set_selected(keys.index(value) if value in keys else len(keys) - 1)
+            row.drop_handler = row.drop.connect(
+                "notify::selected", lambda drop, _pspec, s=symbol, k=keys: self.set_value(s, k[drop.get_selected()]))
+        else:
+            row.entry.set_text(self._display(info["type"], value))
+        row.reset.set_visible(self.in_fragment(symbol) or symbol in self.pending)
+        row.help_label.set_label(info["help"] or _("No help text available."))
+
+    def _row_unbind(self, _factory, list_item):
+        row = list_item.get_child()
+        if row.drop_handler:
+            row.drop.disconnect(row.drop_handler)
+            row.drop_handler = None
+
+    # -------------------------------------------------------------- values
+    @staticmethod
+    def _display(kind, value):
+        if kind == "string" and len(value) >= 2 and value[0] == value[-1] == '"':
+            return value[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+        return "" if value == "n" else value
+
+    def _entry_commit(self, row):
+        if not row.symbol or not self.meta:
+            return
+        kind = self.meta["symbols"][row.symbol]["type"]
+        text = row.entry.get_text().strip()
+        if kind == "string":
+            value = '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        elif kind == "int" and re.fullmatch(r"-?\d+", text):
+            value = text
+        elif kind == "hex" and re.fullmatch(r"(0x)?[0-9a-fA-F]+", text):
+            value = text if text.lower().startswith("0x") else "0x" + text
+        else:
+            self.window.toast(_("“{text}” is not a valid value for {symbol}.").format(text=text, symbol=row.symbol))
+            row.entry.set_text(self._display(kind, self.value(row.symbol)))
+            return
+        if value != self.value(row.symbol):
+            self.set_value(row.symbol, value)
+
+    def in_fragment(self, symbol):
+        return (symbol in self.meta["fragment"] and symbol not in self.removed) or symbol in self.pending
+
+    def value(self, symbol):
+        if symbol in self.pending:
+            return self.pending[symbol]
+        if symbol in self.meta["fragment"] and symbol not in self.removed:
+            return self.meta["fragment"][symbol]
+        return self.build_value(symbol)
+
+    def build_value(self, symbol):
+        """Value a build gets without an own fragment entry (base + the other entries)."""
+        merged = self.meta.get("merged", {})
+        return merged.get(symbol, self.meta["base"].get(symbol, "n"))
+
+    def set_value(self, symbol, value):
+        changed = {symbol}
+        self.removed.discard(symbol)
+        if value == self.build_value(symbol) and symbol not in self.meta["fragment"]:
+            self.pending.pop(symbol, None)
+        else:
+            self.pending[symbol] = value
+        # only one member of a choice (e.g. the timer frequency) can be on
+        choice = self.meta["symbols"][symbol].get("choice")
+        if choice and value == "y":
+            for other in self.choice_members.get(choice, ()):
+                if other != symbol and self.value(other) == "y":
+                    self.pending[other] = "n"
+                    changed.add(other)
+        self._refresh_rows(changed)
+
+    def reset(self, symbol):
+        self.pending.pop(symbol, None)
+        if symbol in self.meta["fragment"]:
+            self.removed.add(symbol)
+        self._refresh_rows({symbol})
+
+    def _refresh_rows(self, symbols):
+        for symbol in symbols:
+            pos = self.positions.get(symbol)
+            if pos is not None:
+                self.store.items_changed(pos, 1, 1)
+        self._update_buttons()
+        self._update_summary()
+
+    # ------------------------------------------------------------ filtering
+    def _matches(self, symbol, mode, words):
+        info = self.meta["symbols"][symbol]
+        if words:
+            text = " ".join((symbol, info["prompt"], info.get("choice_prompt") or "")).lower()
+            if not all(word in text for word in words):
+                return False
+        stock, base = self.meta["stock"].get(symbol), self.meta["base"].get(symbol, "n")
+        return {
+            "all": True,
+            "new": symbol not in self.meta["stock"],
+            "olddefconfig": stock is not None and stock != base,
+            "fragment": self.in_fragment(symbol),
+            "unsaved": symbol in self.pending or symbol in self.removed,
+            "problems": symbol in self.problems,
+        }[mode]
+
+    def _flatten(self, node, depth, out, match):
+        total, heading = 0, None
+        for entry in node["symbols"]:
+            if entry.startswith(">"):
+                child = node["menus"][int(entry[1:])]
+                sub = []
+                count = self._flatten(child, depth + 1, sub, match)
+                if count:
+                    out.append(ConfigItem("menu", child["title"], depth))
+                    out.extend(sub)
+                    total += count
+            elif entry.startswith("#"):
+                heading = entry[1:]
+            elif entry in self.meta["symbols"] and match(entry):
+                if heading:
+                    out.append(ConfigItem("heading", heading, depth))
+                    heading = None
+                out.append(ConfigItem("sym", entry, depth))
+                total += 1
+        return total
+
+    def rebuild(self):
+        if not self.meta:
+            return
+        mode = CONFIG_FILTERS[self.filter_drop.get_selected()][0]
+        words = self.search.get_text().lower().split()
+        root = self.meta["menus"]
+        node = root if self.menu_index == 0 else root["menus"][self.menu_index - 1]
+        items = []
+        self._flatten(node, 0, items, lambda symbol: self._matches(symbol, mode, words))
+        self.positions = {item.key: pos for pos, item in enumerate(items) if item.kind == "sym"}
+        self.store.splice(0, self.store.get_n_items(), items)
+        self._update_summary()
+
+    def _on_menu_selected(self, _listbox, row):
+        if row is not None and self.meta:
+            self.menu_index = row.get_index()
+            self.rebuild()
+
+    def _count(self, node):
+        own = sum(1 for entry in node["symbols"] if entry in self.meta["symbols"])
+        return own + sum(self._count(child) for child in node["menus"])
+
+    # ----------------------------------------------------------- data flow
+    def target_version(self):
+        version = self.window.selected_version()
+        if version in (None, "", "stable"):
+            version = self.window.latest_stable
+        return version
+
+    def meta_path(self):
+        return os.path.join(self.window.status.get("work_dir", ""), "config-editor", "meta.json")
+
+    def on_shown(self):
+        version = self.target_version()
+        if self.meta and self.meta["version"] == version:
+            return
+        if version and os.path.isfile(self.meta_path()):
+            try:
+                with open(self.meta_path(), encoding="utf-8") as fh:
+                    if json.load(fh).get("version") == version:
+                        self.load(self.meta_path())
+                        return
+            except (OSError, ValueError):
+                pass
+        self.meta = None
+        self.pages.set_visible_child_name("empty")
+        self._update_buttons()
+
+    def load(self, path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                self.meta = json.load(fh)
+        except (OSError, ValueError) as exc:
+            self.window.toast(_("The configuration data could not be read: {reason}").format(reason=exc))
+            return
+        self.pending.clear()
+        self.removed.clear()
+        self.problems.clear()
+        self.choice_members = {}
+        self._add_unavailable_entries()
+        for symbol, info in self.meta["symbols"].items():
+            if info.get("choice"):
+                self.choice_members.setdefault(info["choice"], []).append(symbol)
+        previous = self.menu_index
+        previous_title = self._menu_titles[previous] if previous < len(getattr(self, "_menu_titles", [])) else None
+        row = self.menu_list.get_first_child()
+        while row:
+            self.menu_list.remove(row)
+            row = self.menu_list.get_first_child()
+        root = self.meta["menus"]
+        self._menu_titles = [None] + [menu["title"] for menu in root["menus"]]
+        for title, node in [(_("All menus"), root)] + [(menu["title"], menu) for menu in root["menus"]]:
+            line = Gtk.Box(spacing=8, margin_top=4, margin_bottom=4)
+            label = Gtk.Label(label=title, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, tooltip_text=title)
+            count = Gtk.Label(label=str(self._count(node)))
+            count.add_css_class("dim-label")
+            line.append(label)
+            line.append(count)
+            self.menu_list.append(line)
+        self.menu_index = self._menu_titles.index(previous_title) if previous_title in self._menu_titles else 0
+        self.menu_list.select_row(self.menu_list.get_row_at_index(self.menu_index))
+        self.pages.set_visible_child_name("editor")
+        self.rebuild()
+        self._update_buttons()
+
+    def _add_unavailable_entries(self):
+        """Fragment entries without a matching option (missing dependency or option removed)."""
+        missing = [symbol for symbol in self.meta["fragment"] if symbol not in self.meta["symbols"]]
+        if not missing:
+            return
+        for symbol in missing:
+            value = self.meta["fragment"][symbol]
+            kind = ("tristate" if value == "m" else "bool" if value in ("y", "n") else
+                    "string" if value.startswith('"') else "hex" if value.lower().startswith("0x") else "int")
+            self.meta["symbols"][symbol] = {
+                "type": kind, "prompt": symbol, "choice": None, "choice_prompt": None, "unavailable": True,
+                "help": _("Kernel {version} does not offer this option: one of its dependencies is switched off, or "
+                          "the option no longer exists. The entry stays in the fragment until you remove it with the "
+                          "reset button.").format(version=self.meta["version"])}
+        root = self.meta["menus"]
+        root["menus"].append({"title": _("Fragment entries without a matching option"), "menus": [], "symbols": missing})
+        root["symbols"].append(">" + str(len(root["menus"]) - 1))
+
+    def _update_summary(self):
+        if not self.meta:
+            return
+        symbols = self.meta["symbols"]
+        new = sum(1 for symbol in symbols if symbol not in self.meta["stock"])
+        changed = sum(1 for symbol in symbols if symbol in self.meta["stock"]
+                      and self.meta["stock"][symbol] != self.meta["base"].get(symbol, "n"))
+        fragment = sum(1 for symbol in symbols if self.in_fragment(symbol))
+        self.summary.set_label(_("{shown} shown · {total} options · {new} new in {version} · {changed} set by "
+                                 "olddefconfig · {fragment} in the fragment").format(
+            shown=len(self.positions), total=len(symbols), new=new, version=self.meta["version"],
+            changed=changed, fragment=fragment))
+
+    def _update_buttons(self):
+        dirty = bool(self.pending or self.removed)
+        busy = self.window.runner.running
+        self.save_button.set_sensitive(dirty and not busy)
+        self.discard_button.set_sensitive(dirty)
+        self.check_button.set_sensitive(self.meta is not None and not busy)
+        version = self.target_version() or "?"
+        if self.meta:
+            unsaved = len(self.pending) + len(self.removed)
+            self.title_label.set_label(
+                _("Kernel {version} · {count} unsaved changes").format(version=self.meta["version"], count=unsaved)
+                if unsaved else _("Kernel {version}").format(version=self.meta["version"]))
+        else:
+            self.title_label.set_label(_("Kernel {version} · not prepared yet").format(version=version))
+
+    # ------------------------------------------------------------- actions
+    def prepare(self):
+        version = self.target_version()
+        if not version:
+            self.window.toast(_("Choose a kernel version on the Upgrade page first."))
+            return
+        if self.pending or self.removed:
+            self.save(check=False)
+        self.window.run_task(_("Preparing kernel configuration {version}").format(version=version),
+                             ["--prepare-config", "--kernelversion", version, "--yes"])
+
+    def check(self):
+        if not self.meta:
+            return
+        if self.pending or self.removed:
+            self.save(check=False)
+        self.problems.clear()
+        self.window.run_task(_("Checking the config fragment"),
+                             ["--check-config", "--kernelversion", self.meta["version"], "--yes"], show_log=False)
+
+    def save(self, check=True):
+        if not self.meta or not (self.pending or self.removed):
+            return
+        path = self.meta["fragment_path"]
+        try:
+            write_config_fragment(path, self.meta.get("fragment_text", ""), dict(self.pending), set(self.removed))
+        except OSError as exc:
+            self.window.toast(_("The config fragment could not be saved: {reason}").format(reason=exc))
+            return
+        for symbol in self.removed:
+            self.meta["fragment"].pop(symbol, None)
+        self.meta["fragment"].update(self.pending)
+        with open(path, encoding="utf-8") as fh:
+            self.meta["fragment_text"] = fh.read()
+        count = len(self.pending) + len(self.removed)
+        self.pending.clear()
+        self.removed.clear()
+        self.rebuild()
+        self._update_buttons()
+        self.window.toast(_("{count} changes saved to {path}").format(count=count, path=path))
+        if check:
+            self.check()
+
+    def discard(self):
+        self.pending.clear()
+        self.removed.clear()
+        self.rebuild()
+        self._update_buttons()
+
+    def handle_marker(self, kind, rest):
+        if kind == "config-ready":
+            self.load(rest.strip())
+            self.window.stack.set_visible_child_name("config")
+        elif kind == "config-check":
+            parts = rest.split(" ")
+            if len(parts) == 3:
+                self.problems[parts[0]] = (parts[1], parts[2])
+        elif kind == "config-checked":
+            self.rebuild()
+            bad = int(rest or 0)
+            if bad:
+                self.window.toast(_("{count} fragment entries have no effect – see the filter “Without effect”.")
+                                  .format(count=bad))
+                self.filter_drop.set_selected([key for key, _label in CONFIG_FILTERS].index("problems"))
+            else:
+                self.window.toast(_("All entries of the config fragment take effect."))
+
+    def task_finished(self):
+        self._update_buttons()
+
+
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app, script, resume_args):
         super().__init__(application=app, title="Kernel Upgrade",
@@ -445,6 +1025,10 @@ class MainWindow(Adw.ApplicationWindow):
                                         "software-update-available-symbolic")
         self.stack.add_titled_with_icon(self._build_kernels_page(), "kernels", "Kernel",
                                         "drive-harddisk-symbolic")
+        self.config_editor = ConfigEditor(self)
+        self.stack.add_titled_with_icon(self.config_editor, "config", _("Configuration"),
+                                        "document-properties-symbolic")
+        self.stack.connect("notify::visible-child-name", self._on_page_changed)
         self.stack.add_titled_with_icon(self._build_log_page(), "log", _("Log"),
                                         "utilities-terminal-symbolic")
 
@@ -1181,7 +1765,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.run_task(_("Resuming after reboot"), args)
         return GLib.SOURCE_REMOVE
 
-    def run_task(self, title, args):
+    def _on_page_changed(self, *_unused):
+        if self.stack.get_visible_child_name() == "config":
+            self.config_editor.on_shown()
+
+    def run_task(self, title, args, show_log=True):
         if self.runner.running:
             self.toast(_("A task is already running."))
             self.stack.set_visible_child_name("log")
@@ -1192,7 +1780,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.log.feed(f"\x1b[1;36m$ kernel_upgrade {' '.join(args)}\x1b[0m\n")
         self.stage_label.set_label(title)
         self.progress.set_fraction(0)
-        self.stack.set_visible_child_name("log")
+        if show_log:
+            self.stack.set_visible_child_name("log")
         self._set_busy(True)
         env = dict(os.environ, KU_GUI="1", TERM="xterm-256color")
         try:
@@ -1244,9 +1833,12 @@ class MainWindow(Adw.ApplicationWindow):
             self._mok_pending = True
         elif kind == "updated":
             self.update_button.set_visible(False)
+        elif kind.startswith("config-"):
+            self.config_editor.handle_marker(kind, rest)
 
     def _on_exit(self, code):
         self._set_busy(False)
+        self.config_editor.task_finished()
         if code == 0:
             self.progress.set_fraction(1)
             message = _("{task_title}: finished").format(task_title=self.task_title)

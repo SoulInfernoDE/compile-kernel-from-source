@@ -1,0 +1,1675 @@
+# Portuguese translations for kernel_upgrade package
+# Traduções em português brasileiro para o pacote kernel_upgrade.
+# Copyright (C) 2026 THE kernel_upgrade'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the kernel_upgrade package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kernel_upgrade\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 14:22+0100\n"
+"PO-Revision-Date: 2026-12-16 14:22+0100\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: pt_BR\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: kernel_upgrade:86
+msgid ""
+"Usage: kernel_upgrade [OPTIONS]\n"
+"\n"
+"A fully automated script to compile, install, and sign.\n"
+"\n"
+"Build:\n"
+"  --kernelversion VER      Force a version (e.g. 6.12.1) or pick a channel:\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 Number of parallel build jobs (default: all cores).\n"
+"  --build-dir DIR          Build folder (default: ~/Downloads/kernel_upgrade_build).\n"
+"                           If DIR is not empty, \"kernel_upgrade_build\" is created in it.\n"
+"  --mirror NAME            Download server for the kernel sources: auto (default),\n"
+"                           kernel.org, tuna, ustc, aliyun or a custom URL.\n"
+"                           \"auto\" uses a mirror in China on Chinese systems.\n"
+"  --no-reboot              No safety reboot; build from the running custom kernel.\n"
+"  --purge-custom           Deletes old custom kernels including leftovers.\n"
+"  --purge-orphans          During cleanups, also remove orphaned packages of old\n"
+"                           distribution kernels (headers, tools, config remnants).\n"
+"                           Default: on.\n"
+"  --no-purge-orphans       Do not remove orphaned packages.\n"
+"  --with-dbg               Also install the (large) debug package.\n"
+"  --keep-source            Keep the source tree after a successful build.\n"
+"  --install-only           Only install existing finished packages, do not build.\n"
+"  --ignore-space           Continue even if the estimate says there is too little space.\n"
+"  -y, --yes                Answer all prompts with their default.\n"
+"  --no-autosign            Do not (re)install the autosign hook.\n"
+"  --dry-run                Only show what would happen (no changes).\n"
+"\n"
+"Manage:\n"
+"  --list                   Show installed kernels and available versions.\n"
+"  --remove VER             Remove a single custom kernel.\n"
+"  --cleanup                Only clean up (old custom kernels, leftovers), no build.\n"
+"  --signonly [VER]         Only sign a kernel in /boot.\n"
+"  --installautosign        Install/update the autosign hook.\n"
+"  --uninstallautosign      Remove the autosign hook.\n"
+"  --install-system         Install script, GUI and icon to ~/.scripts.\n"
+"  --update                 Update script and GUI to the latest version.\n"
+"  --update-check           Only check whether an update exists (JSON, for the GUI).\n"
+"  --no-update              Skip the update check for this run.\n"
+"  --status-json            System status as JSON (used by the GUI).\n"
+"  --version                Show script version.\n"
+"  -h, --help               Show this help.\n"
+"\n"
+"Kernel configuration:\n"
+"  --edit-config            Edit the kernel options in the terminal (make menuconfig);\n"
+"                           changes are saved to the config fragment.\n"
+"  --check-config           Show which entries of the config fragment take effect.\n"
+"  --prepare-config         Only prepare sources and data for the config editor (GUI).\n"
+"\n"
+"Settings (also saved by the GUI): ~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"Command line options take precedence."
+msgstr ""
+"Uso: kernel_upgrade [OPÇÕES]\n"
+"\n"
+"Um script totalmente automático para compilar, instalar e assinar.\n"
+"\n"
+"Compilação:\n"
+"  --kernelversion VER      Forçar uma versão (ex.: 6.12.1) ou escolher um canal:\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 Número de tarefas de compilação paralelas (padrão: todos os núcleos).\n"
+"  --build-dir DIR          Pasta de compilação (padrão: ~/Downloads/kernel_upgrade_build).\n"
+"                           Se DIR não estiver vazia, \"kernel_upgrade_build\" é criada dentro dela.\n"
+"  --mirror NAME            Servidor de download dos fontes do kernel: auto (padrão),\n"
+"                           kernel.org, tuna, ustc, aliyun ou uma URL própria.\n"
+"                           \"auto\" usa um espelho na China em sistemas chineses.\n"
+"  --no-reboot              Sem reinicialização de segurança; compilar a partir do kernel próprio em uso.\n"
+"  --purge-custom           Remove kernels próprios antigos junto com seus restos.\n"
+"  --purge-orphans          Nas limpezas, remover também pacotes órfãos de kernels antigos\n"
+"                           da distribuição (cabeçalhos, ferramentas, restos de configuração).\n"
+"                           Padrão: ativado.\n"
+"  --no-purge-orphans       Não remover pacotes órfãos.\n"
+"  --with-dbg               Instalar também o (grande) pacote de depuração.\n"
+"  --keep-source            Manter a árvore de fontes após uma compilação bem-sucedida.\n"
+"  --install-only           Apenas instalar pacotes já compilados, sem compilar.\n"
+"  --ignore-space           Continuar mesmo que a estimativa indique pouco espaço.\n"
+"  -y, --yes                Responder a todas as perguntas com o valor padrão.\n"
+"  --no-autosign            Não (re)instalar o hook de assinatura automática.\n"
+"  --dry-run                Apenas mostrar o que aconteceria (sem alterações).\n"
+"\n"
+"Gerenciamento:\n"
+"  --list                   Mostrar kernels instalados e versões disponíveis.\n"
+"  --remove VER             Remover um único kernel próprio.\n"
+"  --cleanup                Apenas limpar (kernels próprios antigos, restos), sem compilar.\n"
+"  --signonly [VER]         Apenas assinar um kernel em /boot.\n"
+"  --installautosign        Instalar/atualizar o hook de assinatura automática.\n"
+"  --uninstallautosign      Remover o hook de assinatura automática.\n"
+"  --install-system         Instalar script, interface e ícone em ~/.scripts.\n"
+"  --update                 Atualizar script e interface para a versão mais recente.\n"
+"  --update-check           Apenas verificar se há atualização (JSON, para a interface).\n"
+"  --no-update              Pular a verificação de atualizações nesta execução.\n"
+"  --status-json            Estado do sistema em JSON (usado pela interface).\n"
+"  --version                Mostrar a versão do script.\n"
+"  -h, --help               Mostrar esta ajuda.\n"
+"\n"
+"Configuração do kernel:\n"
+"  --edit-config            Editar as opções do kernel no terminal (make menuconfig);\n"
+"                           as alterações são salvas no fragmento de configuração.\n"
+"  --check-config           Mostrar quais entradas do fragmento de configuração têm efeito.\n"
+"  --prepare-config         Apenas preparar fontes e dados para o editor de configuração (interface).\n"
+"\n"
+"Configurações (também salvas pela interface): ~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"As opções da linha de comando têm prioridade."
+
+#: kernel_upgrade:189
+#, sh-format
+msgid "Error: ${option} needs an argument."
+msgstr "Erro: ${option} precisa de um argumento."
+
+#: kernel_upgrade:230
+msgid "Error: --jobs expects a number."
+msgstr "Erro: --jobs espera um número."
+
+#: kernel_upgrade:232
+#, sh-format
+msgid "Unknown option: ${option}"
+msgstr "Opção desconhecida: ${option}"
+
+#: kernel_upgrade:239
+msgid "Please run without sudo."
+msgstr "Execute sem sudo."
+
+#: kernel_upgrade:241
+msgid "Only the installation is possible via pipe. Afterwards: kernel_upgrade [OPTIONS]"
+msgstr "Via pipe só é possível a instalação. Depois: kernel_upgrade [OPÇÕES]"
+
+#: kernel_upgrade:396
+msgid "curl is missing - cannot check for updates."
+msgstr "curl ausente - não é possível procurar atualizações."
+
+#: kernel_upgrade:397
+msgid "Git checkout detected - please update via 'git pull'."
+msgstr "Cópia git detectada - atualize com 'git pull'."
+
+#: kernel_upgrade:398
+#, sh-format
+msgid "No write permission for ${SELF}."
+msgstr "Sem permissão de escrita em ${SELF}."
+
+#: kernel_upgrade:406
+#, sh-format
+msgid "Update server unreachable: ${UPDATE_URL}"
+msgstr "Servidor de atualização inacessível: ${UPDATE_URL}"
+
+#: kernel_upgrade:412
+#, sh-format
+msgid "Script and GUI are up to date (${SCRIPT_VERSION})."
+msgstr "Script e interface estão atualizados (${SCRIPT_VERSION})."
+
+#: kernel_upgrade:415
+#, sh-format
+msgid "Update found: ${remote} (current: ${SCRIPT_VERSION})"
+msgstr "Atualização encontrada: ${remote} (atual: ${SCRIPT_VERSION})"
+
+#: kernel_upgrade:419
+#, sh-format
+msgid "Update aborted: ${reason} Continuing with the current version..."
+msgstr "Atualização cancelada: ${reason} Continuando com a versão atual..."
+
+#: kernel_upgrade:422
+msgid "The script is invalid."
+msgstr "O script é inválido."
+
+#: kernel_upgrade:430
+msgid "The GUI could not be downloaded or verified."
+msgstr "Não foi possível baixar ou verificar a interface."
+
+#: kernel_upgrade:464
+#, sh-format
+msgid "Updated to ${remote} (script and GUI)!"
+msgstr "Atualizado para ${remote} (script e interface)!"
+
+#: kernel_upgrade:466
+#, sh-format
+msgid "Updated to ${remote}!"
+msgstr "Atualizado para ${remote}!"
+
+#: kernel_upgrade:639
+#, sh-format
+msgid "Pre-downloading linux-libc-dev ${cand}..."
+msgstr "Baixando antecipadamente linux-libc-dev ${cand}..."
+
+#: kernel_upgrade:641
+msgid "Pre-download of linux-libc-dev failed."
+msgstr "Falha no download antecipado de linux-libc-dev."
+
+#: kernel_upgrade:650
+msgid "linux-libc-dev comes from a custom build, but no repository version was found."
+msgstr "linux-libc-dev vem de uma compilação própria, mas nenhuma versão foi encontrada nos repositórios."
+
+#: kernel_upgrade:653
+#, sh-format
+msgid "Restoring the distribution's linux-libc-dev (${cand})..."
+msgstr "Restaurando o linux-libc-dev da distribuição (${cand})..."
+
+#: kernel_upgrade:655
+msgid "Could not restore linux-libc-dev."
+msgstr "Não foi possível restaurar linux-libc-dev."
+
+#: kernel_upgrade:676
+#, sh-format
+msgid "Removed old build leftovers in ${CPATH}."
+msgstr "Restos de compilações antigas removidos em ${CPATH}."
+
+#: kernel_upgrade:683
+msgid "No custom kernels to delete."
+msgstr "Nenhum kernel próprio para remover."
+
+#: kernel_upgrade:686
+#, sh-format
+msgid "Removing: ${versions}"
+msgstr "Removendo: ${versions}"
+
+#: kernel_upgrade:738
+#, sh-format
+msgid "Note: found ${count} orphaned packages of old distribution kernels. Remove them with --purge-orphans."
+msgstr "Nota: encontrados ${count} pacotes órfãos de kernels antigos da distribuição. Remova-os com --purge-orphans."
+
+#: kernel_upgrade:741
+msgid "Orphaned distribution packages without a matching kernel:"
+msgstr "Pacotes órfãos da distribuição sem kernel correspondente:"
+
+#: kernel_upgrade:744
+msgid "Could not remove orphaned distribution packages."
+msgstr "Não foi possível remover os pacotes órfãos da distribuição."
+
+#: kernel_upgrade:748
+msgid "Cleaning up old custom kernel leftovers..."
+msgstr "Limpando restos de kernels próprios antigos..."
+
+#: kernel_upgrade:751
+#, sh-format
+msgid "Skipping the running kernel ${running}."
+msgstr "Ignorando o kernel em uso ${running}."
+
+#: kernel_upgrade:757
+msgid "System cleanup finished."
+msgstr "Limpeza do sistema concluída."
+
+#: kernel_upgrade:762 kernel_upgrade:1135
+#, sh-format
+msgid "Invalid version: ${v}"
+msgstr "Versão inválida: ${v}"
+
+#: kernel_upgrade:763
+msgid "The running kernel cannot be removed."
+msgstr "O kernel em uso não pode ser removido."
+
+#: kernel_upgrade:765
+#, sh-format
+msgid "${v} is a distribution kernel and will not be touched."
+msgstr "${v} é um kernel da distribuição e não será alterado."
+
+#: kernel_upgrade:815
+#, sh-format
+msgid "GRUB default set to ${release}."
+msgstr "Kernel padrão do GRUB definido como ${release}."
+
+#: kernel_upgrade:817
+#, sh-format
+msgid "Could not set the GRUB default to ${release}."
+msgstr "Não foi possível definir ${release} como kernel padrão do GRUB."
+
+#: kernel_upgrade:821
+#, sh-format
+msgid "GRUB boots ${release} by default."
+msgstr "O GRUB inicia ${release} por padrão."
+
+#: kernel_upgrade:823
+#, sh-format
+msgid "Note: GRUB boots the newest kernel (${newest}) by default. You find ${release} under 'Advanced options'."
+msgstr "Nota: o GRUB inicia por padrão o kernel mais recente (${newest}). ${release} está em 'Opções avançadas'."
+
+#: kernel_upgrade:826
+#, sh-format
+msgid "Note: GRUB_DEFAULT is pinned to '${def}' in /etc/default/grub and was not changed."
+msgstr "Nota: GRUB_DEFAULT está fixado em '${def}' em /etc/default/grub e não foi alterado."
+
+#: kernel_upgrade:832
+msgid "Press Enter to close..."
+msgstr "Pressione Enter para fechar..."
+
+#: kernel_upgrade:840
+msgid "No terminal found. Please continue manually: kernel_upgrade --purge-custom"
+msgstr "Nenhum terminal encontrado. Continue manualmente: kernel_upgrade --purge-custom"
+
+#: kernel_upgrade:860
+msgid "Resuming kernel upgrade after reboot..."
+msgstr "Retomando a atualização do kernel após a reinicialização..."
+
+#: kernel_upgrade:864
+#, sh-format
+msgid "Warning: the system is still running the custom kernel ${running}. It will not be removed."
+msgstr "Atenção: o sistema ainda está usando o kernel próprio ${running}. Ele não será removido."
+
+#: kernel_upgrade:872
+msgid "Reboot cancelled - everything reverted."
+msgstr "Reinicialização cancelada - tudo foi revertido."
+
+#: kernel_upgrade:878
+msgid "Safety boot: a custom kernel is running."
+msgstr "Inicialização de segurança: um kernel próprio está em uso."
+
+#: kernel_upgrade:879
+msgid "All downloads are done. The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login - even if the network is not up yet."
+msgstr "Todos os downloads foram concluídos. O sistema reinicia uma vez no kernel oficial da distribuição, remove os kernels próprios antigos e retoma a compilação automaticamente após o login - mesmo que a rede ainda não esteja disponível."
+
+#: kernel_upgrade:880
+msgid "(Use --no-reboot to skip the reboot.)"
+msgstr "(Use --no-reboot para pular a reinicialização.)"
+
+#: kernel_upgrade:883
+msgid "Error: no official distribution kernel found in /boot!"
+msgstr "Erro: nenhum kernel oficial da distribuição encontrado em /boot!"
+
+#: kernel_upgrade:886
+#, sh-format
+msgid "Error: no GRUB entry for ${target} found in ${GRUB_CFG}!"
+msgstr "Erro: nenhuma entrada do GRUB para ${target} em ${GRUB_CFG}!"
+
+#: kernel_upgrade:888
+#, sh-format
+msgid "Selected kernel for reboot: ${target}"
+msgstr "Kernel escolhido para a reinicialização: ${target}"
+
+#: kernel_upgrade:889
+#, sh-format
+msgid "GRUB entry: ${entry}"
+msgstr "Entrada do GRUB: ${entry}"
+
+#: kernel_upgrade:906
+#, sh-format
+msgid "After reboot: kernel_upgrade ${args}"
+msgstr "Após a reinicialização: kernel_upgrade ${args}"
+
+#: kernel_upgrade:931
+#, sh-format
+msgid "Rebooting in ${i} seconds... (press CTRL+C to abort)"
+msgstr "Reiniciando em ${i} segundos... (CTRL+C para cancelar)"
+
+#: kernel_upgrade:936
+msgid "Rebooting now..."
+msgstr "Reiniciando agora..."
+
+#: kernel_upgrade:986
+msgid "Checking MOK keys..."
+msgstr "Verificando as chaves MOK..."
+
+#: kernel_upgrade:993
+msgid "No keys found. Generate new UEFI keys?"
+msgstr "Nenhuma chave encontrada. Gerar novas chaves UEFI?"
+
+#: kernel_upgrade:994
+msgid "Aborted."
+msgstr "Cancelado."
+
+#: kernel_upgrade:1024
+msgid "MOK key is enrolled."
+msgstr "A chave MOK está registrada."
+
+#: kernel_upgrade:1028
+#, sh-format
+msgid "Secure Boot is disabled - skipping MOK enrollment. If needed later: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "O Secure Boot está desativado - registro MOK ignorado. Se precisar depois: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1030
+msgid "MOK key is not enrolled yet. Please set a one-time password now (enter it twice):"
+msgstr "A chave MOK ainda não está registrada. Defina agora uma senha de uso único (digite-a duas vezes):"
+
+#: kernel_upgrade:1034
+msgid "MOK enrollment (mokutil --import) failed - see the message above."
+msgstr "Falha no registro MOK (mokutil --import) - veja a mensagem acima."
+
+#: kernel_upgrade:1035
+#, sh-format
+msgid "Continuing anyway. With Secure Boot enabled a self-signed kernel only boots after enrollment. Retry with: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "Continuando assim mesmo. Com o Secure Boot ativado, um kernel autoassinado só inicia após o registro. Tente de novo com: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1083
+#, sh-format
+msgid "Autosign script configured at ${AUTOSIGN_PATH}."
+msgstr "Script de assinatura automática configurado em ${AUTOSIGN_PATH}."
+
+#: kernel_upgrade:1093
+msgid "Outdated autosign hook found - updating."
+msgstr "Hook de assinatura automática desatualizado encontrado - atualizando."
+
+#: kernel_upgrade:1096
+msgid "Should the autosign script be installed?"
+msgstr "Instalar o script de assinatura automática?"
+
+#: kernel_upgrade:1103
+#, sh-format
+msgid "Delete system keys in ${SYS_MOK_DIR} too?"
+msgstr "Excluir também as chaves do sistema em ${SYS_MOK_DIR}?"
+
+#: kernel_upgrade:1110
+#, sh-format
+msgid "Kernel image ${img} not found."
+msgstr "Imagem do kernel ${img} não encontrada."
+
+#: kernel_upgrade:1113
+#, sh-format
+msgid "${img} is already signed with the MOK."
+msgstr "${img} já está assinado com a chave MOK."
+
+#: kernel_upgrade:1118
+#, sh-format
+msgid "${img} signed."
+msgstr "${img} assinado."
+
+#: kernel_upgrade:1126
+msgid "No kernels found in /boot."
+msgstr "Nenhum kernel encontrado em /boot."
+
+#: kernel_upgrade:1128
+msgid "Selection or version"
+msgstr "Escolha ou versão"
+
+#: kernel_upgrade:1202
+msgid "Starting system-wide installation..."
+msgstr "Iniciando a instalação no sistema..."
+
+#: kernel_upgrade:1222
+#, sh-format
+msgid "The GUI needs these packages: ${packages}"
+msgstr "A interface precisa destes pacotes: ${packages}"
+
+#: kernel_upgrade:1223
+msgid "Install now?"
+msgstr "Instalar agora?"
+
+#: kernel_upgrade:1227
+msgid "GUI installed - find 'Kernel Upgrade' in your application menu."
+msgstr "Interface instalada - 'Kernel Upgrade' está no menu de aplicativos."
+
+#: kernel_upgrade:1229
+#, sh-format
+msgid "GUI could not be installed (file ${GUI_NAME} not found)."
+msgstr "Não foi possível instalar a interface (arquivo ${GUI_NAME} não encontrado)."
+
+#: kernel_upgrade:1232
+msgid "System-wide installation finished! Restart the terminal or run 'source ~/.bashrc'."
+msgstr "Instalação no sistema concluída! Reinicie o terminal ou execute 'source ~/.bashrc'."
+
+#: kernel_upgrade:1273
+#, sh-format
+msgid "Unknown mirror: ${MIRROR} - using kernel.org."
+msgstr "Espelho desconhecido: ${MIRROR} - usando kernel.org."
+
+#: kernel_upgrade:1294
+msgid "kernel.org not reachable - using the mirror's checksum list."
+msgstr "kernel.org inacessível - usando a lista de somas de verificação do espelho."
+
+#: kernel_upgrade:1391
+msgid "Disk space needed (estimate):"
+msgstr "Espaço em disco necessário (estimativa):"
+
+#: kernel_upgrade:1395
+msgid "Download & build"
+msgstr "Download e compilação"
+
+#: kernel_upgrade:1396
+msgid "Installation"
+msgstr "Instalação"
+
+#: kernel_upgrade:1401
+msgid "ok"
+msgstr "ok"
+
+#: kernel_upgrade:1402
+msgid "NOT ENOUGH SPACE"
+msgstr "ESPAÇO INSUFICIENTE"
+
+#: kernel_upgrade:1403
+msgid "free"
+msgstr "livre"
+
+#: kernel_upgrade:1407
+msgid "  (Areas on the same file system are added up.)"
+msgstr "  (Áreas no mesmo sistema de arquivos são somadas.)"
+
+#: kernel_upgrade:1487
+#, sh-format
+msgid "Installing ${t}..."
+msgstr "Instalando ${t}..."
+
+#: kernel_upgrade:1497
+#, sh-format
+msgid "kernel.org is still not reachable after ${NET_WAIT} seconds. Please check your network connection."
+msgstr "kernel.org continua inacessível após ${NET_WAIT} segundos. Verifique sua conexão de rede."
+
+#: kernel_upgrade:1501
+#, sh-format
+msgid "kernel.org is not reachable - waiting for the network connection (up to ${NET_WAIT} seconds)..."
+msgstr "kernel.org está inacessível - aguardando a conexão de rede (até ${NET_WAIT} segundos)..."
+
+#: kernel_upgrade:1506
+msgid "Network connection is up."
+msgstr "A conexão de rede está ativa."
+
+#: kernel_upgrade:1512
+msgid "Installed kernels:"
+msgstr "Kernels instalados:"
+
+#: kernel_upgrade:1514
+msgid "host kernel (container), running"
+msgstr "kernel do host (contêiner), em uso"
+
+#: kernel_upgrade:1515
+msgid "not in /boot, running"
+msgstr "fora de /boot, em uso"
+
+#: kernel_upgrade:1519
+msgid "running"
+msgstr "em uso"
+
+#: kernel_upgrade:1523
+msgid "Available on kernel.org:"
+msgstr "Disponível no kernel.org:"
+
+#: kernel_upgrade:1860 kernel_upgrade:2220
+msgid "Installing dependencies..."
+msgstr "Instalando dependências..."
+
+#: kernel_upgrade:1863 kernel_upgrade:2238
+msgid "Error: dependencies could not be installed."
+msgstr "Erro: não foi possível instalar as dependências."
+
+#: kernel_upgrade:1871 kernel_upgrade:2245
+msgid "Download kernel sources"
+msgstr "Baixar os fontes do kernel"
+
+#: kernel_upgrade:1875 kernel_upgrade:2259
+#, sh-format
+msgid "Extracting ${TARBALL}..."
+msgstr "Extraindo ${TARBALL}..."
+
+#: kernel_upgrade:1878 kernel_upgrade:2262
+#, sh-format
+msgid "Source directory ${SRC_DIR} missing after extraction."
+msgstr "Pasta de fontes ${SRC_DIR} ausente após a extração."
+
+#: kernel_upgrade:1880 kernel_upgrade:2266
+msgid "Configure kernel"
+msgstr "Configurar o kernel"
+
+#: kernel_upgrade:1888 kernel_upgrade:2275
+msgid "No kernel configuration found to start from."
+msgstr "Nenhuma configuração de kernel encontrada como ponto de partida."
+
+#: kernel_upgrade:1890 kernel_upgrade:2270
+#, sh-format
+msgid "Base configuration: ${BASE_CONFIG}"
+msgstr "Configuração base: ${BASE_CONFIG}"
+
+#: kernel_upgrade:1893 kernel_upgrade:1904 kernel_upgrade:1935
+msgid "make olddefconfig failed."
+msgstr "make olddefconfig falhou."
+
+#: kernel_upgrade:1895
+#, sh-format
+msgid "Kernel configuration ${KERNEL_VERSION} is ready for editing."
+msgstr "A configuração do kernel ${KERNEL_VERSION} está pronta para edição."
+
+#: kernel_upgrade:1907
+msgid "The kernel configuration could not be read."
+msgstr "Não foi possível ler a configuração do kernel."
+
+#: kernel_upgrade:1920
+#, sh-format
+msgid "${symbol}: wanted ${wanted}, but the kernel sets ${actual} (missing dependency or option no longer exists)"
+msgstr "${symbol}: desejado ${wanted}, mas o kernel define ${actual} (dependência ausente ou opção não existe mais)"
+
+#: kernel_upgrade:1924
+#, sh-format
+msgid "All ${total} entries of the config fragment take effect."
+msgstr "Todas as ${total} entradas do fragmento de configuração têm efeito."
+
+#: kernel_upgrade:1926
+#, sh-format
+msgid "${bad} of ${total} entries of the config fragment do not take effect."
+msgstr "${bad} de ${total} entradas do fragmento de configuração não têm efeito."
+
+#: kernel_upgrade:1937
+msgid "The terminal editor needs an interactive terminal."
+msgstr "O editor no terminal precisa de um terminal interativo."
+
+#: kernel_upgrade:1938
+msgid "The configuration editor was closed with an error."
+msgstr "O editor de configuração foi encerrado com um erro."
+
+#: kernel_upgrade:1945
+msgid "No options were changed."
+msgstr "Nenhuma opção foi alterada."
+
+#: kernel_upgrade:1947
+#, sh-format
+msgid "Saved to ${USER_FRAGMENT}:"
+msgstr "Salvo em ${USER_FRAGMENT}:"
+
+#: kernel_upgrade:1990
+msgid "Removing leftovers of an aborted reboot sequence..."
+msgstr "Removendo restos de uma sequência de reinicialização interrompida..."
+
+#: kernel_upgrade:2001
+#, sh-format
+msgid "Container detected: the running kernel ${running} belongs to the host. Kernels built here are not booted by this container."
+msgstr "Contêiner detectado: o kernel em uso ${running} pertence ao host. Kernels compilados aqui não são iniciados por este contêiner."
+
+#: kernel_upgrade:2012
+msgid "A safety reboot is needed. All downloads are done first, so the build continues afterwards even without a network."
+msgstr "É necessária uma reinicialização de segurança. Antes, todos os downloads são feitos, para que a compilação continue depois mesmo sem rede."
+
+#: kernel_upgrade:2019
+msgid "Resolve version & dependencies"
+msgstr "Determinar versão e dependências"
+
+#: kernel_upgrade:2043
+#, sh-format
+msgid "Kernel sources ${KERNEL_VERSION} are already present - no network needed."
+msgstr "Os fontes do kernel ${KERNEL_VERSION} já estão presentes - rede desnecessária."
+
+#: kernel_upgrade:2046
+msgid "--dry-run needs curl and jq."
+msgstr "--dry-run precisa de curl e jq."
+
+#: kernel_upgrade:2057 kernel_upgrade:2085
+#, sh-format
+msgid "Invalid kernel version: ${KERNEL_VERSION}"
+msgstr "Versão do kernel inválida: ${KERNEL_VERSION}"
+
+#: kernel_upgrade:2060
+#, sh-format
+msgid "Kernel ${KERNEL_VERSION} is already built/installed!"
+msgstr "O kernel ${KERNEL_VERSION} já está compilado/instalado!"
+
+#: kernel_upgrade:2062
+msgid "Rebuild anyway?"
+msgstr "Recompilar assim mesmo?"
+
+#: kernel_upgrade:2064
+msgid "The system is up to date - nothing to do."
+msgstr "O sistema está atualizado - nada a fazer."
+
+#: kernel_upgrade:2068
+msgid "Select an alternative version or type one manually:"
+msgstr "Escolha outra versão ou digite uma:"
+
+#: kernel_upgrade:2072
+#, sh-format
+msgid "Rebuild ${KERNEL_VERSION}"
+msgstr "Recompilar ${KERNEL_VERSION}"
+
+#: kernel_upgrade:2073
+msgid "Quit"
+msgstr "Sair"
+
+#: kernel_upgrade:2074
+msgid "Selection or version (e.g. 6.12.1)"
+msgstr "Escolha ou versão (ex.: 6.12.1)"
+
+#: kernel_upgrade:2104
+#, sh-format
+msgid "Using version: ${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+msgstr "Versão usada: ${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+
+#: kernel_upgrade:2114
+#, sh-format
+msgid "Download: ${DL_URL}"
+msgstr "Download: ${DL_URL}"
+
+#: kernel_upgrade:2116
+#, sh-format
+msgid "Download servers (in this order): ${servers}"
+msgstr "Servidores de download (nesta ordem): ${servers}"
+
+#: kernel_upgrade:2118
+#, sh-format
+msgid "Build directory: ${WORK} (make -j${CPUCORES} bindeb-pkg)"
+msgstr "Pasta de compilação: ${WORK} (make -j${CPUCORES} bindeb-pkg)"
+
+#: kernel_upgrade:2120
+msgid "Then safety reboot:"
+msgstr "Depois, reinicialização de segurança:"
+
+#: kernel_upgrade:2124
+msgid "Dry run finished - nothing was changed."
+msgstr "Simulação concluída - nada foi alterado."
+
+#: kernel_upgrade:2129
+msgid "There is probably not enough free disk space for this kernel upgrade."
+msgstr "Provavelmente não há espaço livre suficiente para esta atualização do kernel."
+
+#: kernel_upgrade:2130
+msgid "Tip: choose a build folder on a larger drive with --build-dir (or in the GUI)."
+msgstr "Dica: escolha uma pasta de compilação em um disco maior com --build-dir (ou na interface)."
+
+#: kernel_upgrade:2131
+msgid "Continue anyway?"
+msgstr "Continuar assim mesmo?"
+
+#: kernel_upgrade:2142
+#, sh-format
+msgid "${WORK} is a file and cannot be used as build folder. Please choose another build folder (--build-dir)."
+msgstr "${WORK} é um arquivo e não pode ser usado como pasta de compilação. Escolha outra pasta (--build-dir)."
+
+#: kernel_upgrade:2145
+#, sh-format
+msgid "${WORK} already exists and does not belong to kernel_upgrade. Please choose another build folder (--build-dir)."
+msgstr "${WORK} já existe e não pertence ao kernel_upgrade. Escolha outra pasta de compilação (--build-dir)."
+
+#: kernel_upgrade:2147
+#, sh-format
+msgid "Cannot create build folder ${WORK}."
+msgstr "Não é possível criar a pasta de compilação ${WORK}."
+
+#: kernel_upgrade:2152
+#, sh-format
+msgid "Found finished kernel packages for ${EXPECT_REL}."
+msgstr "Pacotes do kernel já compilados encontrados para ${EXPECT_REL}."
+
+#: kernel_upgrade:2153
+msgid "Skip build and only install & sign?"
+msgstr "Pular a compilação e apenas instalar e assinar?"
+
+#: kernel_upgrade:2157
+#, sh-format
+msgid "--install-only: no finished packages for ${EXPECT_REL} found in ${WORK}."
+msgstr "--install-only: nenhum pacote compilado para ${EXPECT_REL} encontrado em ${WORK}."
+
+#: kernel_upgrade:2169
+#, sh-format
+msgid "${TARBALL} is already present and verified."
+msgstr "${TARBALL} já está presente e verificado."
+
+#: kernel_upgrade:2183
+#, sh-format
+msgid "Mirror ${host} not usable - trying the next one."
+msgstr "Espelho ${host} inutilizável - tentando o próximo."
+
+#: kernel_upgrade:2186
+#, sh-format
+msgid "Downloading from: ${url}/"
+msgstr "Baixando de: ${url}/"
+
+#: kernel_upgrade:2188
+#, sh-format
+msgid "Download from ${base} failed."
+msgstr "Falha no download de ${base}."
+
+#: kernel_upgrade:2190
+msgid "Kernel sources could not be downloaded from any server."
+msgstr "Não foi possível baixar os fontes do kernel de nenhum servidor."
+
+#: kernel_upgrade:2196
+#, sh-format
+msgid "Checksum mismatch for ${TARBALL}! File deleted - please run again."
+msgstr "Soma de verificação de ${TARBALL} não confere! Arquivo excluído - execute novamente."
+
+#: kernel_upgrade:2198
+msgid "SHA256 checksum verified."
+msgstr "Soma de verificação SHA256 conferida."
+
+#: kernel_upgrade:2200
+#, sh-format
+msgid "No checksum found for ${TARBALL} - skipping verification."
+msgstr "Nenhuma soma de verificação encontrada para ${TARBALL} - verificação ignorada."
+
+#: kernel_upgrade:2232
+#, sh-format
+msgid "Package ${p} is not available in the repositories - skipped."
+msgstr "O pacote ${p} não está disponível nos repositórios - ignorado."
+
+#: kernel_upgrade:2241
+#, sh-format
+msgid "Error: required tool missing: ${t}"
+msgstr "Erro: ferramenta necessária ausente: ${t}"
+
+#: kernel_upgrade:2280
+#, sh-format
+msgid "Using custom fragment: ${USER_FRAGMENT}"
+msgstr "Usando o fragmento próprio: ${USER_FRAGMENT}"
+
+#: kernel_upgrade:2296
+#, sh-format
+msgid "Compile kernel ${KREL} (-j${CPUCORES})"
+msgstr "Compilar o kernel ${KREL} (-j${CPUCORES})"
+
+#: kernel_upgrade:2299
+#, sh-format
+msgid "Build failed. Full log: ${WORK}/build.log"
+msgstr "A compilação falhou. Log completo: ${WORK}/build.log"
+
+#: kernel_upgrade:2310
+#, sh-format
+msgid "No kernel package for ${KREL} found in ${WORK}."
+msgstr "Nenhum pacote do kernel para ${KREL} encontrado em ${WORK}."
+
+#: kernel_upgrade:2313
+msgid "Install kernel"
+msgstr "Instalar o kernel"
+
+#: kernel_upgrade:2321
+msgid "Not a UEFI system - skipping signing."
+msgstr "Não é um sistema UEFI - assinatura ignorada."
+
+#: kernel_upgrade:2330
+msgid "Sign kernel"
+msgstr "Assinar o kernel"
+
+#: kernel_upgrade:2334
+msgid "Skipped."
+msgstr "Ignorado."
+
+#: kernel_upgrade:2338
+msgid "Clean up"
+msgstr "Limpar"
+
+#: kernel_upgrade:2344
+#, sh-format
+msgid "Source tree removed. Packages are in ${WORK}."
+msgstr "Árvore de fontes removida. Os pacotes estão em ${WORK}."
+
+#: kernel_upgrade:2349
+msgid "Kernel upgrade completed successfully!"
+msgstr "Atualização do kernel concluída com sucesso!"
+
+#: kernel_upgrade:2350
+#, sh-format
+msgid "Installed: ${KREL}"
+msgstr "Instalado: ${KREL}"
+
+#: kernel_upgrade:2352
+#, sh-format
+msgid "Build time: ${mins} min ${secs} s"
+msgstr "Tempo de compilação: ${mins} min ${secs} s"
+
+#: kernel_upgrade:2355
+msgid "IMPORTANT: on the next reboot select 'Enroll MOK' in the blue MOK manager and enter the one-time password!"
+msgstr "IMPORTANTE: na próxima reinicialização, escolha 'Enroll MOK' no gerenciador MOK azul e digite a senha de uso único!"
+
+#: kernel_upgrade:2358
+msgid "Reboot the system to use the new kernel."
+msgstr "Reinicie o sistema para usar o novo kernel."
+
+#: kernel_upgrade_gui:82
+msgid "Automatic"
+msgstr "Automático"
+
+#: kernel_upgrade_gui:410
+msgid "All options"
+msgstr "Todas as opções"
+
+#: kernel_upgrade_gui:411
+msgid "New in this kernel version"
+msgstr "Novas nesta versão do kernel"
+
+#: kernel_upgrade_gui:412
+msgid "Set by olddefconfig"
+msgstr "Definidas pelo olddefconfig"
+
+#: kernel_upgrade_gui:413
+msgid "In my config fragment"
+msgstr "No meu fragmento de configuração"
+
+#: kernel_upgrade_gui:414
+msgid "Unsaved changes"
+msgstr "Alterações não salvas"
+
+#: kernel_upgrade_gui:415
+msgid "Without effect"
+msgstr "Sem efeito"
+
+#: kernel_upgrade_gui:418
+msgid "On (y)"
+msgstr "Ligado (y)"
+
+#: kernel_upgrade_gui:418 kernel_upgrade_gui:419
+msgid "Off (n)"
+msgstr "Desligado (n)"
+
+#: kernel_upgrade_gui:419
+msgid "Built in (y)"
+msgstr "Embutido (y)"
+
+#: kernel_upgrade_gui:419
+msgid "Module (m)"
+msgstr "Módulo (m)"
+
+#: kernel_upgrade_gui:486 kernel_upgrade_gui:509
+msgid "Prepare"
+msgstr "Preparar"
+
+#: kernel_upgrade_gui:487
+msgid "Download the kernel sources and build the base configuration for the selected version"
+msgstr "Baixar os fontes do kernel e criar a configuração base para a versão escolhida"
+
+#: kernel_upgrade_gui:489
+msgid "Check"
+msgstr "Verificar"
+
+#: kernel_upgrade_gui:490
+msgid "Test with make olddefconfig which fragment entries take effect"
+msgstr "Testar com make olddefconfig quais entradas do fragmento têm efeito"
+
+#: kernel_upgrade_gui:492
+msgid "Discard"
+msgstr "Descartar"
+
+#: kernel_upgrade_gui:494
+msgid "Save"
+msgstr "Salvar"
+
+#: kernel_upgrade_gui:505
+msgid "Kernel configuration"
+msgstr "Configuração do kernel"
+
+#: kernel_upgrade_gui:506
+msgid "Change the options of the self-built kernel. The editor starts from the configuration of the distribution kernel, completed by make olddefconfig for the new kernel version. Your changes are saved to the config fragment that every build merges in."
+msgstr "Altere as opções do kernel compilado por você. O editor parte da configuração do kernel da distribuição, completada pelo make olddefconfig para a nova versão. Suas alterações são salvas no fragmento de configuração que cada compilação incorpora."
+
+#: kernel_upgrade_gui:532
+msgid "Search name or description …"
+msgstr "Pesquisar nome ou descrição …"
+
+#: kernel_upgrade_gui:573
+msgid "Back to the base value (removes the entry from the fragment)"
+msgstr "Voltar ao valor base (remove a entrada do fragmento)"
+
+#: kernel_upgrade_gui:580
+msgid "Help"
+msgstr "Ajuda"
+
+#: kernel_upgrade_gui:610
+#, python-brace-format
+msgid "choice: {title}"
+msgstr "escolha: {title}"
+
+#: kernel_upgrade_gui:612
+#, python-brace-format
+msgid "not offered by kernel {version}"
+msgstr "não oferecida pelo kernel {version}"
+
+#: kernel_upgrade_gui:616
+#, python-brace-format
+msgid "distribution: {value}"
+msgstr "distribuição: {value}"
+
+#: kernel_upgrade_gui:618
+#, python-brace-format
+msgid "base: {value}"
+msgstr "base: {value}"
+
+#: kernel_upgrade_gui:626
+msgid "new"
+msgstr "nova"
+
+#: kernel_upgrade_gui:627
+msgid "olddefconfig"
+msgstr "olddefconfig"
+
+#: kernel_upgrade_gui:628
+msgid "fragment"
+msgstr "fragmento"
+
+#: kernel_upgrade_gui:629
+msgid "unsaved"
+msgstr "não salva"
+
+#: kernel_upgrade_gui:630
+msgid "no effect"
+msgstr "sem efeito"
+
+#: kernel_upgrade_gui:637
+#, python-brace-format
+msgid "Wanted {wanted}, but the kernel sets {actual}: a dependency is missing or the option does not exist any more."
+msgstr "Desejado {wanted}, mas o kernel define {actual}: falta uma dependência ou a opção não existe mais."
+
+#: kernel_upgrade_gui:656
+msgid "No help text available."
+msgstr "Nenhum texto de ajuda disponível."
+
+#: kernel_upgrade_gui:683
+#, python-brace-format
+msgid "“{text}” is not a valid value for {symbol}."
+msgstr "\"{text}\" não é um valor válido para {symbol}."
+
+#: kernel_upgrade_gui:825
+#, python-brace-format
+msgid "The configuration data could not be read: {reason}"
+msgstr "Não foi possível ler os dados de configuração: {reason}"
+
+#: kernel_upgrade_gui:843
+msgid "All menus"
+msgstr "Todos os menus"
+
+#: kernel_upgrade_gui:868
+#, python-brace-format
+msgid "Kernel {version} does not offer this option: one of its dependencies is switched off, or the option no longer exists. The entry stays in the fragment until you remove it with the reset button."
+msgstr "O kernel {version} não oferece esta opção: uma de suas dependências está desligada ou a opção não existe mais. A entrada permanece no fragmento até você removê-la com o botão de redefinir."
+
+#: kernel_upgrade_gui:872
+msgid "Fragment entries without a matching option"
+msgstr "Entradas do fragmento sem opção correspondente"
+
+#: kernel_upgrade_gui:883
+#, python-brace-format
+msgid "{shown} shown · {total} options · {new} new in {version} · {changed} set by olddefconfig · {fragment} in the fragment"
+msgstr "{shown} exibidas · {total} opções · {new} novas em {version} · {changed} definidas pelo olddefconfig · {fragment} no fragmento"
+
+#: kernel_upgrade_gui:898
+#, python-brace-format
+msgid "Kernel {version} · {count} unsaved changes"
+msgstr "Kernel {version} · {count} alterações não salvas"
+
+#: kernel_upgrade_gui:899
+#, python-brace-format
+msgid "Kernel {version}"
+msgstr "Kernel {version}"
+
+#: kernel_upgrade_gui:901
+#, python-brace-format
+msgid "Kernel {version} · not prepared yet"
+msgstr "Kernel {version} · ainda não preparado"
+
+#: kernel_upgrade_gui:907
+msgid "Choose a kernel version on the Upgrade page first."
+msgstr "Escolha primeiro uma versão do kernel na página \"Atualização\"."
+
+#: kernel_upgrade_gui:911
+#, python-brace-format
+msgid "Preparing kernel configuration {version}"
+msgstr "Preparando a configuração do kernel {version}"
+
+#: kernel_upgrade_gui:920
+msgid "Checking the config fragment"
+msgstr "Verificando o fragmento de configuração"
+
+#: kernel_upgrade_gui:930
+#, python-brace-format
+msgid "The config fragment could not be saved: {reason}"
+msgstr "Não foi possível salvar o fragmento de configuração: {reason}"
+
+#: kernel_upgrade_gui:942
+#, python-brace-format
+msgid "{count} changes saved to {path}"
+msgstr "{count} alterações salvas em {path}"
+
+#: kernel_upgrade_gui:964
+#, python-brace-format
+msgid "{count} fragment entries have no effect – see the filter “Without effect”."
+msgstr "{count} entradas do fragmento não têm efeito – veja o filtro \"Sem efeito\"."
+
+#: kernel_upgrade_gui:968
+msgid "All entries of the config fragment take effect."
+msgstr "Todas as entradas do fragmento de configuração têm efeito."
+
+#: kernel_upgrade_gui:1004
+msgid "Refresh"
+msgstr "Atualizar"
+
+#: kernel_upgrade_gui:1010
+msgid "Menu"
+msgstr "Menu"
+
+#: kernel_upgrade_gui:1029
+msgid "Configuration"
+msgstr "Configuração"
+
+#: kernel_upgrade_gui:1032
+msgid "Log"
+msgstr "Registro"
+
+#: kernel_upgrade_gui:1048
+msgid "Install script && GUI system-wide"
+msgstr "Instalar script && interface no sistema"
+
+#: kernel_upgrade_gui:1049
+msgid "Check for updates"
+msgstr "Procurar atualizações"
+
+#: kernel_upgrade_gui:1050 kernel_upgrade_gui:1063
+msgid "Remove autosign hook"
+msgstr "Remover o hook de assinatura automática"
+
+#: kernel_upgrade_gui:1053
+msgid "Open project page"
+msgstr "Abrir a página do projeto"
+
+#: kernel_upgrade_gui:1054
+msgid "About Kernel Upgrade"
+msgstr "Sobre o Kernel Upgrade"
+
+#: kernel_upgrade_gui:1060
+msgid "System-wide installation"
+msgstr "Instalação no sistema"
+
+#: kernel_upgrade_gui:1082
+msgid "Compile, install and Secure Boot sign mainline Linux kernels."
+msgstr "Compilar, instalar e assinar para Secure Boot kernels Linux mainline."
+
+#: kernel_upgrade_gui:1095
+msgid "Running kernel"
+msgstr "Kernel em uso"
+
+#: kernel_upgrade_gui:1114
+msgid "Target version"
+msgstr "Versão de destino"
+
+#: kernel_upgrade_gui:1115
+msgid "Kernel version"
+msgstr "Versão do kernel"
+
+#: kernel_upgrade_gui:1116
+msgid "Loading versions from kernel.org …"
+msgstr "Carregando versões do kernel.org …"
+
+#: kernel_upgrade_gui:1118
+msgid "Custom version, e.g. 6.12.1"
+msgstr "Versão própria, ex.: 6.12.1"
+
+#: kernel_upgrade_gui:1124
+msgid "Options"
+msgstr "Opções"
+
+#: kernel_upgrade_gui:1126
+msgid "Safety reboot with cleanup"
+msgstr "Reinicialização de segurança com limpeza"
+
+#: kernel_upgrade_gui:1127
+msgid "Reboots once into the distribution kernel, removes all old custom kernels and continues the build automatically."
+msgstr "Reinicia uma vez no kernel da distribuição, remove todos os kernels próprios antigos e continua a compilação automaticamente."
+
+#: kernel_upgrade_gui:1130
+msgid "Remove old custom kernels"
+msgstr "Remover kernels próprios antigos"
+
+#: kernel_upgrade_gui:1131
+msgid "Deletes earlier self-built kernels including modules, headers and build leftovers."
+msgstr "Exclui kernels compilados anteriormente com módulos, cabeçalhos e restos de compilação."
+
+#: kernel_upgrade_gui:1133
+msgid "Also remove orphaned kernel packages"
+msgstr "Remover também pacotes órfãos do kernel"
+
+#: kernel_upgrade_gui:1134 kernel_upgrade_gui:1374
+msgid "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed."
+msgstr "A cada limpeza: cabeçalhos, ferramentas e restos de configuração de kernels da distribuição que não estão mais instalados."
+
+#: kernel_upgrade_gui:1136 kernel_upgrade_gui:1190
+msgid "Install autosign hook"
+msgstr "Instalar o hook de assinatura automática"
+
+#: kernel_upgrade_gui:1137
+msgid "Automatically signs every newly installed kernel from now on."
+msgstr "A partir de agora assina automaticamente cada kernel recém-instalado."
+
+#: kernel_upgrade_gui:1140
+msgid "Install debug package"
+msgstr "Instalar o pacote de depuração"
+
+#: kernel_upgrade_gui:1141
+msgid "Several GB - only needed for kernel debugging."
+msgstr "Vários GB - necessário apenas para depurar o kernel."
+
+#: kernel_upgrade_gui:1143
+msgid "Keep source tree"
+msgstr "Manter a árvore de fontes"
+
+#: kernel_upgrade_gui:1144
+msgid "Otherwise it is deleted after a successful build (saves up to 40 GB)."
+msgstr "Caso contrário, ela é excluída após uma compilação bem-sucedida (economiza até 40 GB)."
+
+#: kernel_upgrade_gui:1146
+msgid "Parallel build jobs"
+msgstr "Tarefas de compilação paralelas"
+
+#: kernel_upgrade_gui:1148
+msgid "Build folder"
+msgstr "Pasta de compilação"
+
+#: kernel_upgrade_gui:1151
+msgid "Use the default folder"
+msgstr "Usar a pasta padrão"
+
+#: kernel_upgrade_gui:1154
+msgid "Change …"
+msgstr "Alterar …"
+
+#: kernel_upgrade_gui:1160
+msgid "Download server"
+msgstr "Servidor de download"
+
+#: kernel_upgrade_gui:1161
+msgid "For the kernel sources. “Automatic” uses a mirror in China on Chinese systems; the checksum always comes from kernel.org."
+msgstr "Para os fontes do kernel. \"Automático\" usa um espelho na China em sistemas chineses; a soma de verificação vem sempre do kernel.org."
+
+#: kernel_upgrade_gui:1174
+msgid "Disk space needed (estimate)"
+msgstr "Espaço em disco necessário (estimativa)"
+
+#: kernel_upgrade_gui:1175
+msgid "For download, build and installation. Areas on the same drive are added up."
+msgstr "Para download, compilação e instalação. Áreas no mesmo disco são somadas."
+
+#: kernel_upgrade_gui:1185
+msgid "MOK key"
+msgstr "Chave MOK"
+
+#: kernel_upgrade_gui:1186
+msgid "Autosign hook"
+msgstr "Hook de assinatura automática"
+
+#: kernel_upgrade_gui:1218
+msgid "Installed kernels"
+msgstr "Kernels instalados"
+
+#: kernel_upgrade_gui:1219
+msgid "Distribution kernels are never modified by this app."
+msgstr "Os kernels da distribuição nunca são alterados por este aplicativo."
+
+#: kernel_upgrade_gui:1220
+msgid "Clean up everything"
+msgstr "Limpar tudo"
+
+#: kernel_upgrade_gui:1221
+msgid "Removes all custom kernels except the running one and all leftovers"
+msgstr "Remove todos os kernels próprios exceto o que está em uso e todos os restos"
+
+#: kernel_upgrade_gui:1227
+msgid "Leftovers without a kernel"
+msgstr "Restos sem kernel"
+
+#: kernel_upgrade_gui:1228
+msgid "Orphaned module, header or debug directories of earlier builds."
+msgstr "Pastas órfãs de módulos, cabeçalhos ou depuração de compilações anteriores."
+
+#: kernel_upgrade_gui:1242 kernel_upgrade_gui:1661
+msgid "Host kernel (container)"
+msgstr "Kernel do host (contêiner)"
+
+#: kernel_upgrade_gui:1244 kernel_upgrade_gui:1662
+msgid "Not installed in /boot"
+msgstr "Não instalado em /boot"
+
+#: kernel_upgrade_gui:1246 kernel_upgrade_gui:1660
+msgid "Custom build"
+msgstr "Compilação própria"
+
+#: kernel_upgrade_gui:1246
+msgid "Distribution"
+msgstr "Distribuição"
+
+#: kernel_upgrade_gui:1247
+msgid " · running"
+msgstr " · em uso"
+
+#: kernel_upgrade_gui:1250
+msgid "Sign with MOK"
+msgstr "Assinar com a chave MOK"
+
+#: kernel_upgrade_gui:1252
+#, python-brace-format
+msgid "Signing {v}"
+msgstr "Assinando {v}"
+
+#: kernel_upgrade_gui:1255 kernel_upgrade_gui:1267 kernel_upgrade_gui:1760
+msgid "Remove"
+msgstr "Remover"
+
+#: kernel_upgrade_gui:1265
+msgid "No kernel image present any more"
+msgstr "Imagem do kernel não existe mais"
+
+#: kernel_upgrade_gui:1269
+#, python-brace-format
+msgid "Removing leftovers of {v}"
+msgstr "Removendo restos de {v}"
+
+#: kernel_upgrade_gui:1287
+msgid "Ready"
+msgstr "Pronto"
+
+#: kernel_upgrade_gui:1293 kernel_upgrade_gui:1696
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: kernel_upgrade_gui:1305
+msgid "Send"
+msgstr "Enviar"
+
+#: kernel_upgrade_gui:1322
+msgid "Send input to the script …"
+msgstr "Enviar entrada ao script …"
+
+#: kernel_upgrade_gui:1325
+msgid "Enter password and press Enter"
+msgstr "Digite a senha e pressione Enter"
+
+#: kernel_upgrade_gui:1343
+#, python-brace-format
+msgid "no output (code {returncode})"
+msgstr "sem saída (código {returncode})"
+
+#: kernel_upgrade_gui:1349
+msgid "Enabled"
+msgstr "Ativado"
+
+#: kernel_upgrade_gui:1350
+msgid "Disabled"
+msgstr "Desativado"
+
+#: kernel_upgrade_gui:1351
+msgid "No UEFI"
+msgstr "Sem UEFI"
+
+#: kernel_upgrade_gui:1352
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: kernel_upgrade_gui:1354
+msgid "Enrolled"
+msgstr "Registrada"
+
+#: kernel_upgrade_gui:1355
+msgid "Enrollment pending"
+msgstr "Registro pendente"
+
+#: kernel_upgrade_gui:1356
+msgid "Present, not enrolled"
+msgstr "Presente, não registrada"
+
+#: kernel_upgrade_gui:1357
+msgid "Missing"
+msgstr "Ausente"
+
+#: kernel_upgrade_gui:1360
+msgid "Installed"
+msgstr "Instalado"
+
+#: kernel_upgrade_gui:1361
+msgid "Outdated"
+msgstr "Desatualizado"
+
+#: kernel_upgrade_gui:1362
+msgid "Not installed"
+msgstr "Não instalado"
+
+#: kernel_upgrade_gui:1364
+msgid "Update"
+msgstr "Atualizar"
+
+#: kernel_upgrade_gui:1364
+msgid "Install"
+msgstr "Instalar"
+
+#: kernel_upgrade_gui:1369
+msgid "From custom build"
+msgstr "De compilação própria"
+
+#: kernel_upgrade_gui:1370
+msgid "Will be restored to the distribution version during cleanup."
+msgstr "Será restaurado para a versão da distribuição durante a limpeza."
+
+#: kernel_upgrade_gui:1375
+#, python-brace-format
+msgid " Currently found: {orphans} packages."
+msgstr " Encontrados no momento: {orphans} pacotes."
+
+#: kernel_upgrade_gui:1376
+msgid " None found at the moment."
+msgstr " Nenhum encontrado no momento."
+
+#: kernel_upgrade_gui:1387
+#, python-brace-format
+msgid "Could not read status: {reason}"
+msgstr "Não foi possível ler o estado: {reason}"
+
+#: kernel_upgrade_gui:1418
+#, python-brace-format
+msgid "Settings could not be saved: {exc}"
+msgstr "Não foi possível salvar as configurações: {exc}"
+
+#: kernel_upgrade_gui:1453
+msgid "Choose build folder"
+msgstr "Escolher pasta de compilação"
+
+#: kernel_upgrade_gui:1473
+msgid "The folder is not empty - the build uses the subfolder “kernel_upgrade_build”."
+msgstr "A pasta não está vazia - a compilação usa a subpasta \"kernel_upgrade_build\"."
+
+#: kernel_upgrade_gui:1498
+#, python-brace-format
+msgid "~{need} needed · {free} free"
+msgstr "~{need} necessários · {free} livres"
+
+#: kernel_upgrade_gui:1500
+#, python-brace-format
+msgid "{path} – not enough space"
+msgstr "{path} – espaço insuficiente"
+
+#: kernel_upgrade_gui:1504
+msgid "On the next reboot choose “Enroll MOK” in the blue MOK manager and enter the one-time password."
+msgstr "Na próxima reinicialização, escolha \"Enroll MOK\" no gerenciador MOK azul e digite a senha de uso único."
+
+#: kernel_upgrade_gui:1508
+msgid "An aborted reboot sequence is still armed (autostart entry and one-time GRUB boot)."
+msgstr "Uma sequência de reinicialização interrompida ainda está ativa (entrada de início automático e inicialização única do GRUB)."
+
+#: kernel_upgrade_gui:1509
+msgid "Clean up now"
+msgstr "Limpar agora"
+
+#: kernel_upgrade_gui:1514
+#, python-brace-format
+msgid "Kernel Upgrade {latest} is available (installed: {current})."
+msgstr "Kernel Upgrade {latest} está disponível (instalado: {current})."
+
+#: kernel_upgrade_gui:1515
+msgid "Update now"
+msgstr "Atualizar agora"
+
+#: kernel_upgrade_gui:1552
+#, python-brace-format
+msgid "Update {short_version}"
+msgstr "Atualizar para {short_version}"
+
+#: kernel_upgrade_gui:1553
+msgid "Update script and GUI to the latest version"
+msgstr "Atualizar script e interface para a versão mais recente"
+
+#: kernel_upgrade_gui:1560
+msgid "Git checkout: please update with “git pull”."
+msgstr "Cópia git: atualize com \"git pull\"."
+
+#: kernel_upgrade_gui:1562
+msgid "No write permission for the installed script."
+msgstr "Sem permissão de escrita no script instalado."
+
+#: kernel_upgrade_gui:1564
+msgid "Update server not reachable."
+msgstr "Servidor de atualização inacessível."
+
+#: kernel_upgrade_gui:1566
+#, python-brace-format
+msgid "Kernel Upgrade is up to date ({short_version})."
+msgstr "Kernel Upgrade está atualizado ({short_version})."
+
+#: kernel_upgrade_gui:1570
+msgid "Updating Kernel Upgrade"
+msgstr "Atualizando o Kernel Upgrade"
+
+#: kernel_upgrade_gui:1578
+msgid "Kernel Upgrade has been updated"
+msgstr "O Kernel Upgrade foi atualizado"
+
+#: kernel_upgrade_gui:1579
+msgid "The new version of the interface is installed. Restart now to use it?"
+msgstr "A nova versão da interface está instalada. Reiniciar agora para usá-la?"
+
+#: kernel_upgrade_gui:1580
+msgid "Restart"
+msgstr "Reiniciar"
+
+#: kernel_upgrade_gui:1584
+msgid "A task is still running."
+msgstr "Uma tarefa ainda está em execução."
+
+#: kernel_upgrade_gui:1603
+msgid "Waiting for network connection …"
+msgstr "Aguardando a conexão de rede …"
+
+#: kernel_upgrade_gui:1621
+msgid "Latest stable version (automatic)"
+msgstr "Última versão estável (automática)"
+
+#: kernel_upgrade_gui:1623
+msgid "kernel.org not reachable"
+msgstr "kernel.org inacessível"
+
+#: kernel_upgrade_gui:1624
+msgid "Custom version …"
+msgstr "Versão própria …"
+
+#: kernel_upgrade_gui:1663
+msgid "Distribution kernel"
+msgstr "Kernel da distribuição"
+
+#: kernel_upgrade_gui:1669
+msgid "Up to date"
+msgstr "Atualizado"
+
+#: kernel_upgrade_gui:1670
+#, python-brace-format
+msgid "The latest stable version {latest} is already installed."
+msgstr "A última versão estável {latest} já está instalada."
+
+#: kernel_upgrade_gui:1672
+msgid "Update available"
+msgstr "Atualização disponível"
+
+#: kernel_upgrade_gui:1673
+#, python-brace-format
+msgid "Latest stable version on kernel.org: {latest}"
+msgstr "Última versão estável no kernel.org: {latest}"
+
+#: kernel_upgrade_gui:1680
+msgid "Choose a version"
+msgstr "Escolha uma versão"
+
+#: kernel_upgrade_gui:1682
+#, python-brace-format
+msgid "Rebuild {version}"
+msgstr "Recompilar {version}"
+
+#: kernel_upgrade_gui:1684
+msgid "Build & install"
+msgstr "Compilar e instalar"
+
+#: kernel_upgrade_gui:1686
+#, python-brace-format
+msgid "Build & install {version}"
+msgstr "Compilar e instalar {version}"
+
+#: kernel_upgrade_gui:1715
+#, python-brace-format
+msgid "Building kernel {version}"
+msgstr "Compilando o kernel {version}"
+
+#: kernel_upgrade_gui:1722
+msgid "Probably not enough disk space"
+msgstr "Provavelmente não há espaço suficiente"
+
+#: kernel_upgrade_gui:1723
+#, python-brace-format
+msgid ""
+"According to the estimate there is not enough space for: {areas}.\n"
+"\n"
+"Use “Build folder” to choose a folder on a larger drive."
+msgstr ""
+"Pela estimativa, não há espaço suficiente para: {areas}.\n"
+"\n"
+"Use \"Pasta de compilação\" para escolher uma pasta em um disco maior."
+
+#: kernel_upgrade_gui:1724
+msgid "Build anyway"
+msgstr "Compilar assim mesmo"
+
+#: kernel_upgrade_gui:1733
+msgid "The computer is going to reboot"
+msgstr "O computador vai reiniciar"
+
+#: kernel_upgrade_gui:1734
+#, python-brace-format
+msgid ""
+"All downloads are done first. After a 10 second countdown the system then reboots once into the distribution kernel {stock}. After login this app opens again, removes the old custom kernels and continues the build – even if the network is not up yet.\n"
+"\n"
+"Please save all open documents first."
+msgstr ""
+"Primeiro todos os downloads são feitos. Após uma contagem regressiva de 10 segundos, o sistema reinicia uma vez no kernel da distribuição {stock}. Após o login, este aplicativo abre novamente, remove os kernels próprios antigos e continua a compilação – mesmo que a rede ainda não esteja disponível.\n"
+"\n"
+"Salve antes todos os documentos abertos."
+
+#: kernel_upgrade_gui:1735
+msgid "Reboot & build"
+msgstr "Reiniciar e compilar"
+
+#: kernel_upgrade_gui:1746
+msgid "Clean up everything?"
+msgstr "Limpar tudo?"
+
+#: kernel_upgrade_gui:1747
+msgid "Removes all custom kernels except the running one, orphaned modules/headers, old build leftovers and reverts an aborted reboot sequence. Distribution kernels stay untouched."
+msgstr "Remove todos os kernels próprios exceto o que está em uso, módulos/cabeçalhos órfãos e restos de compilações antigas, e reverte uma sequência de reinicialização interrompida. Os kernels da distribuição não são alterados."
+
+#: kernel_upgrade_gui:1749
+msgid ""
+"\n"
+"\n"
+"Orphaned packages of old distribution kernels are removed as well (option “Also remove orphaned kernel packages”)."
+msgstr ""
+"\n"
+"\n"
+"Os pacotes órfãos de kernels antigos da distribuição também são removidos (opção \"Remover também pacotes órfãos do kernel\")."
+
+#: kernel_upgrade_gui:1751
+msgctxt "button"
+msgid "Clean up"
+msgstr "Limpar"
+
+#: kernel_upgrade_gui:1752
+msgid "Cleanup"
+msgstr "Limpeza"
+
+#: kernel_upgrade_gui:1758
+#, python-brace-format
+msgid "Remove kernel {version}?"
+msgstr "Remover o kernel {version}?"
+
+#: kernel_upgrade_gui:1759
+msgid "Kernel image, modules, headers and debug symbols of this version will be deleted."
+msgstr "A imagem do kernel, os módulos, os cabeçalhos e os símbolos de depuração desta versão serão excluídos."
+
+#: kernel_upgrade_gui:1761
+#, python-brace-format
+msgid "Removing {version}"
+msgstr "Removendo {version}"
+
+#: kernel_upgrade_gui:1765
+msgid "Resuming after reboot"
+msgstr "Retomando após a reinicialização"
+
+#: kernel_upgrade_gui:1774
+msgid "A task is already running."
+msgstr "Uma tarefa já está em execução."
+
+#: kernel_upgrade_gui:1827
+#, python-brace-format
+msgid "Step {num}/{total} · {title}"
+msgstr "Etapa {num}/{total} · {title}"
+
+#: kernel_upgrade_gui:1831
+msgid "Reboot imminent …"
+msgstr "Reinicialização iminente …"
+
+#: kernel_upgrade_gui:1844
+#, python-brace-format
+msgid "{task_title}: finished"
+msgstr "{task_title}: concluído"
+
+#: kernel_upgrade_gui:1846
+#, python-brace-format
+msgid "{task_title}: failed or cancelled (code {code})"
+msgstr "{task_title}: falhou ou foi cancelado (código {code})"
+
+#: kernel_upgrade_gui:1861
+msgid "A task is still running"
+msgstr "Uma tarefa ainda está em execução"
+
+#: kernel_upgrade_gui:1862
+msgid "Closing will cancel the running task."
+msgstr "Ao fechar, a tarefa em execução será cancelada."
+
+#: kernel_upgrade_gui:1863
+msgid "Cancel task & close"
+msgstr "Cancelar tarefa e fechar"
+
+#: kernel_upgrade_gui:1894
+msgid "kernel_upgrade not found"
+msgstr "kernel_upgrade não encontrado"
+
+#: kernel_upgrade_gui:1895
+msgid "The script must be in the same folder as the GUI or in your PATH."
+msgstr "O script precisa estar na mesma pasta da interface ou no seu PATH."

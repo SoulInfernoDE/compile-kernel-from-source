@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.7.0)</h1>
+<h1 align="center">Kernel Upgrade (v4.8.0)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -22,6 +22,10 @@ A fully automated bash script with a graphical front end to compile, install, an
 
 - **Waydroid Ready:** Automatically merges a `.config` fragment for **Binder/BinderFS** and **NTSYNC**. Drop your own fragment at `~/.config/kernel_upgrade/config-fragment` to override it.
 
+- **🧩 Kernel Configuration Editor:** Change kernel options in a clearly grouped editor (GUI page "Configuration") or in the terminal (`--edit-config`, `make menuconfig`). It starts from the distribution kernel's configuration, completed by `make olddefconfig` for the new kernel version, and marks options that are new in this version or were set by `olddefconfig`. Search, filters and the kernel's own help texts are included. Your changes are saved to the config fragment that every build merges in; `--check-config` (or "Check" in the GUI) shows which entries actually take effect.
+
+<p align="center"><img src="assets/screenshot_config_en.png" width="720" alt="Kernel configuration editor"></p>
+
 - **Secure Boot & DKMS Support:** Automated MOK (Machine Owner Key) generation, enrollment check, and signing of kernel images (`sbsign`). Keys are deployed as PEM and DER to `/var/lib/shim-signed/mok/`, so DKMS modules (e.g., DisplayLink `evdi`) get signed too.
 
 - **🔄 Smart Version Validation:** Detects if the target kernel is already running or installed and offers alternatives. Packages that were already built are reused instead of recompiled.
@@ -38,7 +42,7 @@ A fully automated bash script with a graphical front end to compile, install, an
 
 - **Autosign Integration:** Installs a post-install hook that automatically signs future kernels.
 
-- **Multilingual:** Script and GUI follow the system language. All texts are English and are translated through a shared gettext catalog (currently German); without a catalog everything stays English.
+- **Multilingual:** Script and GUI follow the system language: English, German, French, Spanish, Italian, Portuguese (Brazil), Polish, Russian, Chinese (Simplified) and Japanese. All texts are English and are translated through a shared gettext catalog; without a catalog everything stays English.
 
 ## 🛠 Prerequisites
 
@@ -90,6 +94,12 @@ Manage
 --update / --no-update  Update script and GUI now / skip the update check
 --update-check          Only report whether an update exists (JSON)
 --version, -h, --help   Show version or help
+
+Kernel configuration
+--edit-config           Edit kernel options in the terminal (make menuconfig);
+                        changes are saved to the config fragment
+--check-config          Show which entries of the config fragment take effect
+--prepare-config        Only prepare sources and data for the GUI config editor
 ```
 
 Environment variables: `KU_BUILD_DIR` (build directory), `KU_LOCALVERSION` (suffix, default `-waydroid`), `KU_NO_UPDATE=1`, `KU_NET_WAIT` (seconds to wait for the network, default 60).
@@ -118,6 +128,8 @@ After changing texts, refresh the catalog (needs the `gettext` package):
 po/update-catalog.sh
 ```
 
+Apart from German, the translations were created by machine translation and have not been reviewed by native speakers yet; corrections are welcome.
+
 The script lists every message that is still untranslated. For a new language, copy `po/de.po` to `po/<language>.po`, translate it and add the language to `LANGS` in `po/update-catalog.sh` and to `CATALOG_LANGS` in `kernel_upgrade`.
 
 ## 🔐 Secure Boot Note
@@ -139,5 +151,6 @@ The new kernel can now be booted securely.
 | `~/.mok_keys/` | Your private UEFI keys (PEM and DER) |
 | `/var/lib/shim-signed/mok/` | System path of the keys for `sbsign`, `dkms` and `kmodsign` |
 | `/etc/kernel/postinst.d/sign_kernel_images` | Autosign hook |
-| `~/.config/kernel_upgrade/config-fragment` | Optional custom config fragment |
+| `~/.config/kernel_upgrade/config-fragment` | Custom config fragment (written by the config editor) |
+| `<build folder>/config-editor/` | Data of the config editor: distribution config, base and merged config |
 | `~/.local/share/locale/<language>/LC_MESSAGES/kernel_upgrade.mo` | Installed translation catalogs |

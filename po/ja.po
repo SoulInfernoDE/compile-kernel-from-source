@@ -1,0 +1,1674 @@
+# Japanese translations for kernel_upgrade package.
+# Copyright (C) 2026 THE kernel_upgrade'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the kernel_upgrade package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kernel_upgrade\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 14:22+0100\n"
+"PO-Revision-Date: 2026-12-16 14:22+0100\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: ja\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: kernel_upgrade:86
+msgid ""
+"Usage: kernel_upgrade [OPTIONS]\n"
+"\n"
+"A fully automated script to compile, install, and sign.\n"
+"\n"
+"Build:\n"
+"  --kernelversion VER      Force a version (e.g. 6.12.1) or pick a channel:\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 Number of parallel build jobs (default: all cores).\n"
+"  --build-dir DIR          Build folder (default: ~/Downloads/kernel_upgrade_build).\n"
+"                           If DIR is not empty, \"kernel_upgrade_build\" is created in it.\n"
+"  --mirror NAME            Download server for the kernel sources: auto (default),\n"
+"                           kernel.org, tuna, ustc, aliyun or a custom URL.\n"
+"                           \"auto\" uses a mirror in China on Chinese systems.\n"
+"  --no-reboot              No safety reboot; build from the running custom kernel.\n"
+"  --purge-custom           Deletes old custom kernels including leftovers.\n"
+"  --purge-orphans          During cleanups, also remove orphaned packages of old\n"
+"                           distribution kernels (headers, tools, config remnants).\n"
+"                           Default: on.\n"
+"  --no-purge-orphans       Do not remove orphaned packages.\n"
+"  --with-dbg               Also install the (large) debug package.\n"
+"  --keep-source            Keep the source tree after a successful build.\n"
+"  --install-only           Only install existing finished packages, do not build.\n"
+"  --ignore-space           Continue even if the estimate says there is too little space.\n"
+"  -y, --yes                Answer all prompts with their default.\n"
+"  --no-autosign            Do not (re)install the autosign hook.\n"
+"  --dry-run                Only show what would happen (no changes).\n"
+"\n"
+"Manage:\n"
+"  --list                   Show installed kernels and available versions.\n"
+"  --remove VER             Remove a single custom kernel.\n"
+"  --cleanup                Only clean up (old custom kernels, leftovers), no build.\n"
+"  --signonly [VER]         Only sign a kernel in /boot.\n"
+"  --installautosign        Install/update the autosign hook.\n"
+"  --uninstallautosign      Remove the autosign hook.\n"
+"  --install-system         Install script, GUI and icon to ~/.scripts.\n"
+"  --update                 Update script and GUI to the latest version.\n"
+"  --update-check           Only check whether an update exists (JSON, for the GUI).\n"
+"  --no-update              Skip the update check for this run.\n"
+"  --status-json            System status as JSON (used by the GUI).\n"
+"  --version                Show script version.\n"
+"  -h, --help               Show this help.\n"
+"\n"
+"Kernel configuration:\n"
+"  --edit-config            Edit the kernel options in the terminal (make menuconfig);\n"
+"                           changes are saved to the config fragment.\n"
+"  --check-config           Show which entries of the config fragment take effect.\n"
+"  --prepare-config         Only prepare sources and data for the config editor (GUI).\n"
+"\n"
+"Settings (also saved by the GUI): ~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"Command line options take precedence."
+msgstr ""
+"使い方: kernel_upgrade [オプション]\n"
+"\n"
+"カーネルのビルド、インストール、署名を全自動で行うスクリプトです。\n"
+"\n"
+"ビルド:\n"
+"  --kernelversion VER      バージョンを指定（例: 6.12.1）またはチャンネルを選択:\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 並列ビルドジョブ数（既定: 全コア）。\n"
+"  --build-dir DIR          ビルドフォルダー（既定: ~/Downloads/kernel_upgrade_build）。\n"
+"                           DIR が空でない場合は、その中に「kernel_upgrade_build」を作成します。\n"
+"  --mirror NAME            カーネルソースのダウンロードサーバー: auto（既定）、\n"
+"                           kernel.org、tuna、ustc、aliyun または任意の URL。\n"
+"                           「auto」は中国語のシステムでは中国国内のミラーを使います。\n"
+"  --no-reboot              安全のための再起動をせず、実行中の自作カーネルでビルドします。\n"
+"  --purge-custom           古い自作カーネルを残りファイルごと削除します。\n"
+"  --purge-orphans          クリーンアップ時に、古いディストリビューションカーネルの\n"
+"                           孤立パッケージ（ヘッダー、ツール、設定の残り）も削除します。\n"
+"                           既定: オン。\n"
+"  --no-purge-orphans       孤立パッケージを削除しません。\n"
+"  --with-dbg               （大きな）デバッグパッケージもインストールします。\n"
+"  --keep-source            ビルド成功後もソースツリーを残します。\n"
+"  --install-only           ビルドせず、ビルド済みのパッケージだけをインストールします。\n"
+"  --ignore-space           見積もりで容量不足と出ても続行します。\n"
+"  -y, --yes                すべての質問に既定値で答えます。\n"
+"  --no-autosign            自動署名フックを（再）インストールしません。\n"
+"  --dry-run                実行内容を表示するだけです（変更しません）。\n"
+"\n"
+"管理:\n"
+"  --list                   インストール済みのカーネルと利用可能なバージョンを表示します。\n"
+"  --remove VER             自作カーネルを 1 つ削除します。\n"
+"  --cleanup                クリーンアップのみ（古い自作カーネル、残りファイル）、ビルドしません。\n"
+"  --signonly [VER]         /boot 内のカーネルに署名だけします。\n"
+"  --installautosign        自動署名フックをインストール/更新します。\n"
+"  --uninstallautosign      自動署名フックを削除します。\n"
+"  --install-system         スクリプト、GUI、アイコンを ~/.scripts にインストールします。\n"
+"  --update                 スクリプトと GUI を最新版に更新します。\n"
+"  --update-check           更新の有無だけを確認します（JSON、GUI 用）。\n"
+"  --no-update              今回の実行では更新確認を省略します。\n"
+"  --status-json            システムの状態を JSON で出力します（GUI 用）。\n"
+"  --version                スクリプトのバージョンを表示します。\n"
+"  -h, --help               このヘルプを表示します。\n"
+"\n"
+"カーネル設定:\n"
+"  --edit-config            端末でカーネルオプションを編集します（make menuconfig）。\n"
+"                           変更は設定フラグメントに保存されます。\n"
+"  --check-config           設定フラグメントのどの項目が有効かを表示します。\n"
+"  --prepare-config         設定エディター（GUI）用のソースとデータの準備だけを行います。\n"
+"\n"
+"設定（GUI でも保存されます）: ~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"コマンドラインのオプションが優先されます。"
+
+#: kernel_upgrade:189
+#, sh-format
+msgid "Error: ${option} needs an argument."
+msgstr "エラー: ${option} には引数が必要です。"
+
+#: kernel_upgrade:230
+msgid "Error: --jobs expects a number."
+msgstr "エラー: --jobs には数値を指定してください。"
+
+#: kernel_upgrade:232
+#, sh-format
+msgid "Unknown option: ${option}"
+msgstr "不明なオプション: ${option}"
+
+#: kernel_upgrade:239
+msgid "Please run without sudo."
+msgstr "sudo を付けずに実行してください。"
+
+#: kernel_upgrade:241
+msgid "Only the installation is possible via pipe. Afterwards: kernel_upgrade [OPTIONS]"
+msgstr "パイプ経由ではインストールのみ可能です。その後: kernel_upgrade [オプション]"
+
+#: kernel_upgrade:396
+msgid "curl is missing - cannot check for updates."
+msgstr "curl がありません - 更新を確認できません。"
+
+#: kernel_upgrade:397
+msgid "Git checkout detected - please update via 'git pull'."
+msgstr "git のチェックアウトを検出しました - 'git pull' で更新してください。"
+
+#: kernel_upgrade:398
+#, sh-format
+msgid "No write permission for ${SELF}."
+msgstr "${SELF} への書き込み権限がありません。"
+
+#: kernel_upgrade:406
+#, sh-format
+msgid "Update server unreachable: ${UPDATE_URL}"
+msgstr "更新サーバーに接続できません: ${UPDATE_URL}"
+
+#: kernel_upgrade:412
+#, sh-format
+msgid "Script and GUI are up to date (${SCRIPT_VERSION})."
+msgstr "スクリプトと GUI は最新です（${SCRIPT_VERSION}）。"
+
+#: kernel_upgrade:415
+#, sh-format
+msgid "Update found: ${remote} (current: ${SCRIPT_VERSION})"
+msgstr "更新が見つかりました: ${remote}（現在: ${SCRIPT_VERSION}）"
+
+#: kernel_upgrade:419
+#, sh-format
+msgid "Update aborted: ${reason} Continuing with the current version..."
+msgstr "更新を中止しました: ${reason} 現在のバージョンで続行します..."
+
+#: kernel_upgrade:422
+msgid "The script is invalid."
+msgstr "スクリプトが無効です。"
+
+#: kernel_upgrade:430
+msgid "The GUI could not be downloaded or verified."
+msgstr "GUI をダウンロードまたは検証できませんでした。"
+
+#: kernel_upgrade:464
+#, sh-format
+msgid "Updated to ${remote} (script and GUI)!"
+msgstr "${remote} に更新しました（スクリプトと GUI）！"
+
+#: kernel_upgrade:466
+#, sh-format
+msgid "Updated to ${remote}!"
+msgstr "${remote} に更新しました！"
+
+#: kernel_upgrade:639
+#, sh-format
+msgid "Pre-downloading linux-libc-dev ${cand}..."
+msgstr "linux-libc-dev ${cand} を事前にダウンロードしています..."
+
+#: kernel_upgrade:641
+msgid "Pre-download of linux-libc-dev failed."
+msgstr "linux-libc-dev の事前ダウンロードに失敗しました。"
+
+#: kernel_upgrade:650
+msgid "linux-libc-dev comes from a custom build, but no repository version was found."
+msgstr "linux-libc-dev は自作ビルドのものですが、リポジトリにバージョンが見つかりません。"
+
+#: kernel_upgrade:653
+#, sh-format
+msgid "Restoring the distribution's linux-libc-dev (${cand})..."
+msgstr "ディストリビューションの linux-libc-dev を復元しています（${cand}）..."
+
+#: kernel_upgrade:655
+msgid "Could not restore linux-libc-dev."
+msgstr "linux-libc-dev を復元できませんでした。"
+
+#: kernel_upgrade:676
+#, sh-format
+msgid "Removed old build leftovers in ${CPATH}."
+msgstr "${CPATH} 内の古いビルドの残りを削除しました。"
+
+#: kernel_upgrade:683
+msgid "No custom kernels to delete."
+msgstr "削除する自作カーネルはありません。"
+
+#: kernel_upgrade:686
+#, sh-format
+msgid "Removing: ${versions}"
+msgstr "削除中: ${versions}"
+
+#: kernel_upgrade:738
+#, sh-format
+msgid "Note: found ${count} orphaned packages of old distribution kernels. Remove them with --purge-orphans."
+msgstr "注意: 古いディストリビューションカーネルの孤立パッケージが ${count} 個見つかりました。--purge-orphans で削除できます。"
+
+#: kernel_upgrade:741
+msgid "Orphaned distribution packages without a matching kernel:"
+msgstr "対応するカーネルがないディストリビューションの孤立パッケージ:"
+
+#: kernel_upgrade:744
+msgid "Could not remove orphaned distribution packages."
+msgstr "ディストリビューションの孤立パッケージを削除できませんでした。"
+
+#: kernel_upgrade:748
+msgid "Cleaning up old custom kernel leftovers..."
+msgstr "古い自作カーネルの残りをクリーンアップしています..."
+
+#: kernel_upgrade:751
+#, sh-format
+msgid "Skipping the running kernel ${running}."
+msgstr "実行中のカーネル ${running} はスキップします。"
+
+#: kernel_upgrade:757
+msgid "System cleanup finished."
+msgstr "システムのクリーンアップが完了しました。"
+
+#: kernel_upgrade:762 kernel_upgrade:1135
+#, sh-format
+msgid "Invalid version: ${v}"
+msgstr "無効なバージョン: ${v}"
+
+#: kernel_upgrade:763
+msgid "The running kernel cannot be removed."
+msgstr "実行中のカーネルは削除できません。"
+
+#: kernel_upgrade:765
+#, sh-format
+msgid "${v} is a distribution kernel and will not be touched."
+msgstr "${v} はディストリビューションのカーネルなので変更しません。"
+
+#: kernel_upgrade:815
+#, sh-format
+msgid "GRUB default set to ${release}."
+msgstr "GRUB の既定を ${release} に設定しました。"
+
+#: kernel_upgrade:817
+#, sh-format
+msgid "Could not set the GRUB default to ${release}."
+msgstr "GRUB の既定を ${release} に設定できませんでした。"
+
+#: kernel_upgrade:821
+#, sh-format
+msgid "GRUB boots ${release} by default."
+msgstr "GRUB は既定で ${release} を起動します。"
+
+#: kernel_upgrade:823
+#, sh-format
+msgid "Note: GRUB boots the newest kernel (${newest}) by default. You find ${release} under 'Advanced options'."
+msgstr "注意: GRUB は既定で最新のカーネル（${newest}）を起動します。${release} は「詳細オプション」にあります。"
+
+#: kernel_upgrade:826
+#, sh-format
+msgid "Note: GRUB_DEFAULT is pinned to '${def}' in /etc/default/grub and was not changed."
+msgstr "注意: /etc/default/grub で GRUB_DEFAULT が「${def}」に固定されているため、変更していません。"
+
+#: kernel_upgrade:832
+msgid "Press Enter to close..."
+msgstr "Enter キーを押すと閉じます..."
+
+#: kernel_upgrade:840
+msgid "No terminal found. Please continue manually: kernel_upgrade --purge-custom"
+msgstr "端末が見つかりません。手動で続行してください: kernel_upgrade --purge-custom"
+
+#: kernel_upgrade:860
+msgid "Resuming kernel upgrade after reboot..."
+msgstr "再起動後にカーネルのアップグレードを再開しています..."
+
+#: kernel_upgrade:864
+#, sh-format
+msgid "Warning: the system is still running the custom kernel ${running}. It will not be removed."
+msgstr "警告: システムはまだ自作カーネル ${running} で動作しています。このカーネルは削除しません。"
+
+#: kernel_upgrade:872
+msgid "Reboot cancelled - everything reverted."
+msgstr "再起動を取り消しました - すべて元に戻しました。"
+
+#: kernel_upgrade:878
+msgid "Safety boot: a custom kernel is running."
+msgstr "安全のための起動: 自作カーネルが実行中です。"
+
+#: kernel_upgrade:879
+msgid "All downloads are done. The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login - even if the network is not up yet."
+msgstr "すべてのダウンロードが完了しました。システムは一度だけ公式のディストリビューションカーネルで再起動し、古い自作カーネルを削除して、ログイン後に自動でビルドを再開します - ネットワークがまだつながっていなくても続行します。"
+
+#: kernel_upgrade:880
+msgid "(Use --no-reboot to skip the reboot.)"
+msgstr "（再起動を省略するには --no-reboot を使ってください。）"
+
+#: kernel_upgrade:883
+msgid "Error: no official distribution kernel found in /boot!"
+msgstr "エラー: /boot に公式のディストリビューションカーネルが見つかりません！"
+
+#: kernel_upgrade:886
+#, sh-format
+msgid "Error: no GRUB entry for ${target} found in ${GRUB_CFG}!"
+msgstr "エラー: ${GRUB_CFG} に ${target} の GRUB エントリーがありません！"
+
+#: kernel_upgrade:888
+#, sh-format
+msgid "Selected kernel for reboot: ${target}"
+msgstr "再起動に使うカーネル: ${target}"
+
+#: kernel_upgrade:889
+#, sh-format
+msgid "GRUB entry: ${entry}"
+msgstr "GRUB エントリー: ${entry}"
+
+#: kernel_upgrade:906
+#, sh-format
+msgid "After reboot: kernel_upgrade ${args}"
+msgstr "再起動後: kernel_upgrade ${args}"
+
+#: kernel_upgrade:931
+#, sh-format
+msgid "Rebooting in ${i} seconds... (press CTRL+C to abort)"
+msgstr "${i} 秒後に再起動します...（CTRL+C で取り消し）"
+
+#: kernel_upgrade:936
+msgid "Rebooting now..."
+msgstr "今すぐ再起動します..."
+
+#: kernel_upgrade:986
+msgid "Checking MOK keys..."
+msgstr "MOK キーを確認しています..."
+
+#: kernel_upgrade:993
+msgid "No keys found. Generate new UEFI keys?"
+msgstr "キーが見つかりません。新しい UEFI キーを生成しますか？"
+
+#: kernel_upgrade:994
+msgid "Aborted."
+msgstr "中止しました。"
+
+#: kernel_upgrade:1024
+msgid "MOK key is enrolled."
+msgstr "MOK キーは登録済みです。"
+
+#: kernel_upgrade:1028
+#, sh-format
+msgid "Secure Boot is disabled - skipping MOK enrollment. If needed later: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "セキュアブートが無効なので、MOK の登録を省略します。後で必要になったら: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1030
+msgid "MOK key is not enrolled yet. Please set a one-time password now (enter it twice):"
+msgstr "MOK キーはまだ登録されていません。ワンタイムパスワードを設定してください（2 回入力します）:"
+
+#: kernel_upgrade:1034
+msgid "MOK enrollment (mokutil --import) failed - see the message above."
+msgstr "MOK の登録（mokutil --import）に失敗しました - 上のメッセージを参照してください。"
+
+#: kernel_upgrade:1035
+#, sh-format
+msgid "Continuing anyway. With Secure Boot enabled a self-signed kernel only boots after enrollment. Retry with: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "このまま続行します。セキュアブートが有効な場合、自己署名カーネルは登録後でないと起動しません。再試行: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1083
+#, sh-format
+msgid "Autosign script configured at ${AUTOSIGN_PATH}."
+msgstr "自動署名スクリプトを ${AUTOSIGN_PATH} に設定しました。"
+
+#: kernel_upgrade:1093
+msgid "Outdated autosign hook found - updating."
+msgstr "古い自動署名フックが見つかりました - 更新します。"
+
+#: kernel_upgrade:1096
+msgid "Should the autosign script be installed?"
+msgstr "自動署名スクリプトをインストールしますか？"
+
+#: kernel_upgrade:1103
+#, sh-format
+msgid "Delete system keys in ${SYS_MOK_DIR} too?"
+msgstr "${SYS_MOK_DIR} のシステムキーも削除しますか？"
+
+#: kernel_upgrade:1110
+#, sh-format
+msgid "Kernel image ${img} not found."
+msgstr "カーネルイメージ ${img} が見つかりません。"
+
+#: kernel_upgrade:1113
+#, sh-format
+msgid "${img} is already signed with the MOK."
+msgstr "${img} はすでに MOK で署名されています。"
+
+#: kernel_upgrade:1118
+#, sh-format
+msgid "${img} signed."
+msgstr "${img} に署名しました。"
+
+#: kernel_upgrade:1126
+msgid "No kernels found in /boot."
+msgstr "/boot にカーネルが見つかりません。"
+
+#: kernel_upgrade:1128
+msgid "Selection or version"
+msgstr "番号またはバージョン"
+
+#: kernel_upgrade:1202
+msgid "Starting system-wide installation..."
+msgstr "システム全体へのインストールを開始します..."
+
+#: kernel_upgrade:1222
+#, sh-format
+msgid "The GUI needs these packages: ${packages}"
+msgstr "GUI には次のパッケージが必要です: ${packages}"
+
+#: kernel_upgrade:1223
+msgid "Install now?"
+msgstr "今すぐインストールしますか？"
+
+#: kernel_upgrade:1227
+msgid "GUI installed - find 'Kernel Upgrade' in your application menu."
+msgstr "GUI をインストールしました - アプリケーションメニューの「Kernel Upgrade」から起動できます。"
+
+#: kernel_upgrade:1229
+#, sh-format
+msgid "GUI could not be installed (file ${GUI_NAME} not found)."
+msgstr "GUI をインストールできませんでした（ファイル ${GUI_NAME} が見つかりません）。"
+
+#: kernel_upgrade:1232
+msgid "System-wide installation finished! Restart the terminal or run 'source ~/.bashrc'."
+msgstr "システム全体へのインストールが完了しました！ 端末を開き直すか、'source ~/.bashrc' を実行してください。"
+
+#: kernel_upgrade:1273
+#, sh-format
+msgid "Unknown mirror: ${MIRROR} - using kernel.org."
+msgstr "不明なミラー: ${MIRROR} - kernel.org を使います。"
+
+#: kernel_upgrade:1294
+msgid "kernel.org not reachable - using the mirror's checksum list."
+msgstr "kernel.org に接続できません - ミラーのチェックサム一覧を使います。"
+
+#: kernel_upgrade:1391
+msgid "Disk space needed (estimate):"
+msgstr "必要なディスク容量（見積もり）:"
+
+#: kernel_upgrade:1395
+msgid "Download & build"
+msgstr "ダウンロードとビルド"
+
+#: kernel_upgrade:1396
+msgid "Installation"
+msgstr "インストール"
+
+#: kernel_upgrade:1401
+msgid "ok"
+msgstr "OK"
+
+#: kernel_upgrade:1402
+msgid "NOT ENOUGH SPACE"
+msgstr "容量不足"
+
+#: kernel_upgrade:1403
+msgid "free"
+msgstr "空き"
+
+#: kernel_upgrade:1407
+msgid "  (Areas on the same file system are added up.)"
+msgstr "  （同じファイルシステム上の領域は合算されます。）"
+
+#: kernel_upgrade:1487
+#, sh-format
+msgid "Installing ${t}..."
+msgstr "${t} をインストールしています..."
+
+#: kernel_upgrade:1497
+#, sh-format
+msgid "kernel.org is still not reachable after ${NET_WAIT} seconds. Please check your network connection."
+msgstr "${NET_WAIT} 秒経っても kernel.org に接続できません。ネットワーク接続を確認してください。"
+
+#: kernel_upgrade:1501
+#, sh-format
+msgid "kernel.org is not reachable - waiting for the network connection (up to ${NET_WAIT} seconds)..."
+msgstr "kernel.org に接続できません - ネットワーク接続を待っています（最大 ${NET_WAIT} 秒）..."
+
+#: kernel_upgrade:1506
+msgid "Network connection is up."
+msgstr "ネットワークに接続しました。"
+
+#: kernel_upgrade:1512
+msgid "Installed kernels:"
+msgstr "インストール済みのカーネル:"
+
+#: kernel_upgrade:1514
+msgid "host kernel (container), running"
+msgstr "ホストのカーネル（コンテナー）、実行中"
+
+#: kernel_upgrade:1515
+msgid "not in /boot, running"
+msgstr "/boot にない、実行中"
+
+#: kernel_upgrade:1519
+msgid "running"
+msgstr "実行中"
+
+#: kernel_upgrade:1523
+msgid "Available on kernel.org:"
+msgstr "kernel.org で入手可能:"
+
+#: kernel_upgrade:1860 kernel_upgrade:2220
+msgid "Installing dependencies..."
+msgstr "依存パッケージをインストールしています..."
+
+#: kernel_upgrade:1863 kernel_upgrade:2238
+msgid "Error: dependencies could not be installed."
+msgstr "エラー: 依存パッケージをインストールできませんでした。"
+
+#: kernel_upgrade:1871 kernel_upgrade:2245
+msgid "Download kernel sources"
+msgstr "カーネルソースのダウンロード"
+
+#: kernel_upgrade:1875 kernel_upgrade:2259
+#, sh-format
+msgid "Extracting ${TARBALL}..."
+msgstr "${TARBALL} を展開しています..."
+
+#: kernel_upgrade:1878 kernel_upgrade:2262
+#, sh-format
+msgid "Source directory ${SRC_DIR} missing after extraction."
+msgstr "展開後にソースフォルダー ${SRC_DIR} がありません。"
+
+#: kernel_upgrade:1880 kernel_upgrade:2266
+msgid "Configure kernel"
+msgstr "カーネルの設定"
+
+#: kernel_upgrade:1888 kernel_upgrade:2275
+msgid "No kernel configuration found to start from."
+msgstr "出発点となるカーネル設定が見つかりません。"
+
+#: kernel_upgrade:1890 kernel_upgrade:2270
+#, sh-format
+msgid "Base configuration: ${BASE_CONFIG}"
+msgstr "基本設定: ${BASE_CONFIG}"
+
+#: kernel_upgrade:1893 kernel_upgrade:1904 kernel_upgrade:1935
+msgid "make olddefconfig failed."
+msgstr "make olddefconfig に失敗しました。"
+
+#: kernel_upgrade:1895
+#, sh-format
+msgid "Kernel configuration ${KERNEL_VERSION} is ready for editing."
+msgstr "カーネル設定 ${KERNEL_VERSION} を編集する準備ができました。"
+
+#: kernel_upgrade:1907
+msgid "The kernel configuration could not be read."
+msgstr "カーネル設定を読み込めませんでした。"
+
+#: kernel_upgrade:1920
+#, sh-format
+msgid "${symbol}: wanted ${wanted}, but the kernel sets ${actual} (missing dependency or option no longer exists)"
+msgstr "${symbol}: ${wanted} を指定しましたが、カーネルは ${actual} に設定しました（依存関係が足りないか、オプションが存在しません）"
+
+#: kernel_upgrade:1924
+#, sh-format
+msgid "All ${total} entries of the config fragment take effect."
+msgstr "設定フラグメントの ${total} 項目すべてが有効です。"
+
+#: kernel_upgrade:1926
+#, sh-format
+msgid "${bad} of ${total} entries of the config fragment do not take effect."
+msgstr "設定フラグメントの ${total} 項目のうち ${bad} 項目が有効になっていません。"
+
+#: kernel_upgrade:1937
+msgid "The terminal editor needs an interactive terminal."
+msgstr "端末エディターには対話型の端末が必要です。"
+
+#: kernel_upgrade:1938
+msgid "The configuration editor was closed with an error."
+msgstr "設定エディターがエラーで終了しました。"
+
+#: kernel_upgrade:1945
+msgid "No options were changed."
+msgstr "変更されたオプションはありません。"
+
+#: kernel_upgrade:1947
+#, sh-format
+msgid "Saved to ${USER_FRAGMENT}:"
+msgstr "${USER_FRAGMENT} に保存しました:"
+
+#: kernel_upgrade:1990
+msgid "Removing leftovers of an aborted reboot sequence..."
+msgstr "中断された再起動処理の残りを削除しています..."
+
+#: kernel_upgrade:2001
+#, sh-format
+msgid "Container detected: the running kernel ${running} belongs to the host. Kernels built here are not booted by this container."
+msgstr "コンテナーを検出しました: 実行中のカーネル ${running} はホストのものです。ここでビルドしたカーネルはこのコンテナーでは起動しません。"
+
+#: kernel_upgrade:2012
+msgid "A safety reboot is needed. All downloads are done first, so the build continues afterwards even without a network."
+msgstr "安全のための再起動が必要です。先にすべてのダウンロードを行うので、その後はネットワークがなくてもビルドを続行できます。"
+
+#: kernel_upgrade:2019
+msgid "Resolve version & dependencies"
+msgstr "バージョンと依存関係の確認"
+
+#: kernel_upgrade:2043
+#, sh-format
+msgid "Kernel sources ${KERNEL_VERSION} are already present - no network needed."
+msgstr "カーネルソース ${KERNEL_VERSION} はすでにあります - ネットワークは不要です。"
+
+#: kernel_upgrade:2046
+msgid "--dry-run needs curl and jq."
+msgstr "--dry-run には curl と jq が必要です。"
+
+#: kernel_upgrade:2057 kernel_upgrade:2085
+#, sh-format
+msgid "Invalid kernel version: ${KERNEL_VERSION}"
+msgstr "無効なカーネルバージョン: ${KERNEL_VERSION}"
+
+#: kernel_upgrade:2060
+#, sh-format
+msgid "Kernel ${KERNEL_VERSION} is already built/installed!"
+msgstr "カーネル ${KERNEL_VERSION} はすでにビルド/インストール済みです！"
+
+#: kernel_upgrade:2062
+msgid "Rebuild anyway?"
+msgstr "それでも再ビルドしますか？"
+
+#: kernel_upgrade:2064
+msgid "The system is up to date - nothing to do."
+msgstr "システムは最新です - 何もすることはありません。"
+
+#: kernel_upgrade:2068
+msgid "Select an alternative version or type one manually:"
+msgstr "別のバージョンを選ぶか、入力してください:"
+
+#: kernel_upgrade:2072
+#, sh-format
+msgid "Rebuild ${KERNEL_VERSION}"
+msgstr "${KERNEL_VERSION} を再ビルド"
+
+#: kernel_upgrade:2073
+msgid "Quit"
+msgstr "終了"
+
+#: kernel_upgrade:2074
+msgid "Selection or version (e.g. 6.12.1)"
+msgstr "番号またはバージョン（例: 6.12.1）"
+
+#: kernel_upgrade:2104
+#, sh-format
+msgid "Using version: ${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+msgstr "使用するバージョン: ${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+
+#: kernel_upgrade:2114
+#, sh-format
+msgid "Download: ${DL_URL}"
+msgstr "ダウンロード: ${DL_URL}"
+
+#: kernel_upgrade:2116
+#, sh-format
+msgid "Download servers (in this order): ${servers}"
+msgstr "ダウンロードサーバー（この順番）: ${servers}"
+
+#: kernel_upgrade:2118
+#, sh-format
+msgid "Build directory: ${WORK} (make -j${CPUCORES} bindeb-pkg)"
+msgstr "ビルドフォルダー: ${WORK}（make -j${CPUCORES} bindeb-pkg）"
+
+#: kernel_upgrade:2120
+msgid "Then safety reboot:"
+msgstr "その後、安全のための再起動:"
+
+#: kernel_upgrade:2124
+msgid "Dry run finished - nothing was changed."
+msgstr "ドライランが終了しました - 何も変更していません。"
+
+#: kernel_upgrade:2129
+msgid "There is probably not enough free disk space for this kernel upgrade."
+msgstr "このカーネルアップグレードには空きディスク容量が足りない可能性があります。"
+
+#: kernel_upgrade:2130
+msgid "Tip: choose a build folder on a larger drive with --build-dir (or in the GUI)."
+msgstr "ヒント: --build-dir（または GUI）で、より大きなドライブ上のビルドフォルダーを選んでください。"
+
+#: kernel_upgrade:2131
+msgid "Continue anyway?"
+msgstr "それでも続行しますか？"
+
+#: kernel_upgrade:2142
+#, sh-format
+msgid "${WORK} is a file and cannot be used as build folder. Please choose another build folder (--build-dir)."
+msgstr "${WORK} はファイルなのでビルドフォルダーにできません。別のビルドフォルダーを選んでください（--build-dir）。"
+
+#: kernel_upgrade:2145
+#, sh-format
+msgid "${WORK} already exists and does not belong to kernel_upgrade. Please choose another build folder (--build-dir)."
+msgstr "${WORK} はすでに存在し、kernel_upgrade のものではありません。別のビルドフォルダーを選んでください（--build-dir）。"
+
+#: kernel_upgrade:2147
+#, sh-format
+msgid "Cannot create build folder ${WORK}."
+msgstr "ビルドフォルダー ${WORK} を作成できません。"
+
+#: kernel_upgrade:2152
+#, sh-format
+msgid "Found finished kernel packages for ${EXPECT_REL}."
+msgstr "${EXPECT_REL} のビルド済みカーネルパッケージが見つかりました。"
+
+#: kernel_upgrade:2153
+msgid "Skip build and only install & sign?"
+msgstr "ビルドを省略して、インストールと署名だけを行いますか？"
+
+#: kernel_upgrade:2157
+#, sh-format
+msgid "--install-only: no finished packages for ${EXPECT_REL} found in ${WORK}."
+msgstr "--install-only: ${WORK} に ${EXPECT_REL} のビルド済みパッケージが見つかりません。"
+
+#: kernel_upgrade:2169
+#, sh-format
+msgid "${TARBALL} is already present and verified."
+msgstr "${TARBALL} はすでにあり、検証済みです。"
+
+#: kernel_upgrade:2183
+#, sh-format
+msgid "Mirror ${host} not usable - trying the next one."
+msgstr "ミラー ${host} は使えません - 次を試します。"
+
+#: kernel_upgrade:2186
+#, sh-format
+msgid "Downloading from: ${url}/"
+msgstr "ダウンロード元: ${url}/"
+
+#: kernel_upgrade:2188
+#, sh-format
+msgid "Download from ${base} failed."
+msgstr "${base} からのダウンロードに失敗しました。"
+
+#: kernel_upgrade:2190
+msgid "Kernel sources could not be downloaded from any server."
+msgstr "どのサーバーからもカーネルソースをダウンロードできませんでした。"
+
+#: kernel_upgrade:2196
+#, sh-format
+msgid "Checksum mismatch for ${TARBALL}! File deleted - please run again."
+msgstr "${TARBALL} のチェックサムが一致しません！ ファイルを削除しました - もう一度実行してください。"
+
+#: kernel_upgrade:2198
+msgid "SHA256 checksum verified."
+msgstr "SHA256 チェックサムを確認しました。"
+
+#: kernel_upgrade:2200
+#, sh-format
+msgid "No checksum found for ${TARBALL} - skipping verification."
+msgstr "${TARBALL} のチェックサムが見つかりません - 検証を省略します。"
+
+#: kernel_upgrade:2232
+#, sh-format
+msgid "Package ${p} is not available in the repositories - skipped."
+msgstr "パッケージ ${p} はリポジトリにありません - 省略します。"
+
+#: kernel_upgrade:2241
+#, sh-format
+msgid "Error: required tool missing: ${t}"
+msgstr "エラー: 必要なツールがありません: ${t}"
+
+#: kernel_upgrade:2280
+#, sh-format
+msgid "Using custom fragment: ${USER_FRAGMENT}"
+msgstr "自作のフラグメントを使用: ${USER_FRAGMENT}"
+
+#: kernel_upgrade:2296
+#, sh-format
+msgid "Compile kernel ${KREL} (-j${CPUCORES})"
+msgstr "カーネル ${KREL} のコンパイル（-j${CPUCORES}）"
+
+#: kernel_upgrade:2299
+#, sh-format
+msgid "Build failed. Full log: ${WORK}/build.log"
+msgstr "ビルドに失敗しました。完全なログ: ${WORK}/build.log"
+
+#: kernel_upgrade:2310
+#, sh-format
+msgid "No kernel package for ${KREL} found in ${WORK}."
+msgstr "${WORK} に ${KREL} のカーネルパッケージが見つかりません。"
+
+#: kernel_upgrade:2313
+msgid "Install kernel"
+msgstr "カーネルのインストール"
+
+#: kernel_upgrade:2321
+msgid "Not a UEFI system - skipping signing."
+msgstr "UEFI システムではないため、署名を省略します。"
+
+#: kernel_upgrade:2330
+msgid "Sign kernel"
+msgstr "カーネルへの署名"
+
+#: kernel_upgrade:2334
+msgid "Skipped."
+msgstr "省略しました。"
+
+#: kernel_upgrade:2338
+msgid "Clean up"
+msgstr "後片付け"
+
+#: kernel_upgrade:2344
+#, sh-format
+msgid "Source tree removed. Packages are in ${WORK}."
+msgstr "ソースツリーを削除しました。パッケージは ${WORK} にあります。"
+
+#: kernel_upgrade:2349
+msgid "Kernel upgrade completed successfully!"
+msgstr "カーネルのアップグレードが正常に完了しました！"
+
+#: kernel_upgrade:2350
+#, sh-format
+msgid "Installed: ${KREL}"
+msgstr "インストール済み: ${KREL}"
+
+#: kernel_upgrade:2352
+#, sh-format
+msgid "Build time: ${mins} min ${secs} s"
+msgstr "ビルド時間: ${mins} 分 ${secs} 秒"
+
+#: kernel_upgrade:2355
+msgid "IMPORTANT: on the next reboot select 'Enroll MOK' in the blue MOK manager and enter the one-time password!"
+msgstr "重要: 次回の再起動時に青い MOK マネージャーで「Enroll MOK」を選び、ワンタイムパスワードを入力してください！"
+
+#: kernel_upgrade:2358
+msgid "Reboot the system to use the new kernel."
+msgstr "新しいカーネルを使うにはシステムを再起動してください。"
+
+#: kernel_upgrade_gui:82
+msgid "Automatic"
+msgstr "自動"
+
+#: kernel_upgrade_gui:410
+msgid "All options"
+msgstr "すべてのオプション"
+
+#: kernel_upgrade_gui:411
+msgid "New in this kernel version"
+msgstr "このカーネルバージョンで新規"
+
+#: kernel_upgrade_gui:412
+msgid "Set by olddefconfig"
+msgstr "olddefconfig が設定"
+
+#: kernel_upgrade_gui:413
+msgid "In my config fragment"
+msgstr "自分の設定フラグメント内"
+
+#: kernel_upgrade_gui:414
+msgid "Unsaved changes"
+msgstr "未保存の変更"
+
+#: kernel_upgrade_gui:415
+msgid "Without effect"
+msgstr "効果なし"
+
+#: kernel_upgrade_gui:418
+msgid "On (y)"
+msgstr "オン (y)"
+
+#: kernel_upgrade_gui:418 kernel_upgrade_gui:419
+msgid "Off (n)"
+msgstr "オフ (n)"
+
+#: kernel_upgrade_gui:419
+msgid "Built in (y)"
+msgstr "組み込み (y)"
+
+#: kernel_upgrade_gui:419
+msgid "Module (m)"
+msgstr "モジュール (m)"
+
+#: kernel_upgrade_gui:486 kernel_upgrade_gui:509
+msgid "Prepare"
+msgstr "準備"
+
+#: kernel_upgrade_gui:487
+msgid "Download the kernel sources and build the base configuration for the selected version"
+msgstr "カーネルソースをダウンロードし、選択したバージョンの基本設定を作成します"
+
+#: kernel_upgrade_gui:489
+msgid "Check"
+msgstr "確認"
+
+#: kernel_upgrade_gui:490
+msgid "Test with make olddefconfig which fragment entries take effect"
+msgstr "make olddefconfig でフラグメントのどの項目が有効かを確かめます"
+
+#: kernel_upgrade_gui:492
+msgid "Discard"
+msgstr "破棄"
+
+#: kernel_upgrade_gui:494
+msgid "Save"
+msgstr "保存"
+
+#: kernel_upgrade_gui:505
+msgid "Kernel configuration"
+msgstr "カーネル設定"
+
+#: kernel_upgrade_gui:506
+msgid "Change the options of the self-built kernel. The editor starts from the configuration of the distribution kernel, completed by make olddefconfig for the new kernel version. Your changes are saved to the config fragment that every build merges in."
+msgstr "自作カーネルのオプションを変更します。エディターはディストリビューションカーネルの設定を出発点とし、新しいカーネルバージョン向けに make olddefconfig で補完します。変更は、ビルドのたびに取り込まれる設定フラグメントに保存されます。"
+
+#: kernel_upgrade_gui:532
+msgid "Search name or description …"
+msgstr "名前または説明を検索 …"
+
+#: kernel_upgrade_gui:573
+msgid "Back to the base value (removes the entry from the fragment)"
+msgstr "基本値に戻す（フラグメントから項目を削除）"
+
+#: kernel_upgrade_gui:580
+msgid "Help"
+msgstr "ヘルプ"
+
+#: kernel_upgrade_gui:610
+#, python-brace-format
+msgid "choice: {title}"
+msgstr "選択肢: {title}"
+
+#: kernel_upgrade_gui:612
+#, python-brace-format
+msgid "not offered by kernel {version}"
+msgstr "カーネル {version} にはありません"
+
+#: kernel_upgrade_gui:616
+#, python-brace-format
+msgid "distribution: {value}"
+msgstr "ディストリビューション: {value}"
+
+#: kernel_upgrade_gui:618
+#, python-brace-format
+msgid "base: {value}"
+msgstr "基本: {value}"
+
+#: kernel_upgrade_gui:626
+msgid "new"
+msgstr "新規"
+
+#: kernel_upgrade_gui:627
+msgid "olddefconfig"
+msgstr "olddefconfig"
+
+#: kernel_upgrade_gui:628
+msgid "fragment"
+msgstr "フラグメント"
+
+#: kernel_upgrade_gui:629
+msgid "unsaved"
+msgstr "未保存"
+
+#: kernel_upgrade_gui:630
+msgid "no effect"
+msgstr "効果なし"
+
+#: kernel_upgrade_gui:637
+#, python-brace-format
+msgid "Wanted {wanted}, but the kernel sets {actual}: a dependency is missing or the option does not exist any more."
+msgstr "{wanted} を指定しましたが、カーネルは {actual} に設定しました: 依存関係が足りないか、オプションがもう存在しません。"
+
+#: kernel_upgrade_gui:656
+msgid "No help text available."
+msgstr "ヘルプはありません。"
+
+#: kernel_upgrade_gui:683
+#, python-brace-format
+msgid "“{text}” is not a valid value for {symbol}."
+msgstr "「{text}」は {symbol} に対して有効な値ではありません。"
+
+#: kernel_upgrade_gui:825
+#, python-brace-format
+msgid "The configuration data could not be read: {reason}"
+msgstr "設定データを読み込めませんでした: {reason}"
+
+#: kernel_upgrade_gui:843
+msgid "All menus"
+msgstr "すべてのメニュー"
+
+#: kernel_upgrade_gui:868
+#, python-brace-format
+msgid "Kernel {version} does not offer this option: one of its dependencies is switched off, or the option no longer exists. The entry stays in the fragment until you remove it with the reset button."
+msgstr "カーネル {version} にはこのオプションがありません: 依存関係のいずれかがオフになっているか、オプションがもう存在しません。リセットボタンで削除するまで、この項目はフラグメントに残ります。"
+
+#: kernel_upgrade_gui:872
+msgid "Fragment entries without a matching option"
+msgstr "対応するオプションがないフラグメント項目"
+
+#: kernel_upgrade_gui:883
+#, python-brace-format
+msgid "{shown} shown · {total} options · {new} new in {version} · {changed} set by olddefconfig · {fragment} in the fragment"
+msgstr "表示 {shown} · オプション {total} · {version} で新規 {new} · olddefconfig が設定 {changed} · フラグメント内 {fragment}"
+
+#: kernel_upgrade_gui:898
+#, python-brace-format
+msgid "Kernel {version} · {count} unsaved changes"
+msgstr "カーネル {version} · 未保存の変更 {count} 件"
+
+#: kernel_upgrade_gui:899
+#, python-brace-format
+msgid "Kernel {version}"
+msgstr "カーネル {version}"
+
+#: kernel_upgrade_gui:901
+#, python-brace-format
+msgid "Kernel {version} · not prepared yet"
+msgstr "カーネル {version} · まだ準備されていません"
+
+#: kernel_upgrade_gui:907
+msgid "Choose a kernel version on the Upgrade page first."
+msgstr "まず「アップグレード」ページでカーネルバージョンを選んでください。"
+
+#: kernel_upgrade_gui:911
+#, python-brace-format
+msgid "Preparing kernel configuration {version}"
+msgstr "カーネル設定 {version} を準備しています"
+
+#: kernel_upgrade_gui:920
+msgid "Checking the config fragment"
+msgstr "設定フラグメントを確認しています"
+
+#: kernel_upgrade_gui:930
+#, python-brace-format
+msgid "The config fragment could not be saved: {reason}"
+msgstr "設定フラグメントを保存できませんでした: {reason}"
+
+#: kernel_upgrade_gui:942
+#, python-brace-format
+msgid "{count} changes saved to {path}"
+msgstr "{count} 件の変更を {path} に保存しました"
+
+#: kernel_upgrade_gui:964
+#, python-brace-format
+msgid "{count} fragment entries have no effect – see the filter “Without effect”."
+msgstr "フラグメントの {count} 項目が有効になっていません – 「効果なし」フィルターを参照してください。"
+
+#: kernel_upgrade_gui:968
+msgid "All entries of the config fragment take effect."
+msgstr "設定フラグメントのすべての項目が有効です。"
+
+#: kernel_upgrade_gui:1004
+msgid "Refresh"
+msgstr "再読み込み"
+
+#: kernel_upgrade_gui:1010
+msgid "Menu"
+msgstr "メニュー"
+
+#: kernel_upgrade_gui:1029
+msgid "Configuration"
+msgstr "設定"
+
+#: kernel_upgrade_gui:1032
+msgid "Log"
+msgstr "ログ"
+
+#: kernel_upgrade_gui:1048
+msgid "Install script && GUI system-wide"
+msgstr "スクリプト && GUI をシステムにインストール"
+
+#: kernel_upgrade_gui:1049
+msgid "Check for updates"
+msgstr "更新を確認"
+
+#: kernel_upgrade_gui:1050 kernel_upgrade_gui:1063
+msgid "Remove autosign hook"
+msgstr "自動署名フックを削除"
+
+#: kernel_upgrade_gui:1053
+msgid "Open project page"
+msgstr "プロジェクトのページを開く"
+
+#: kernel_upgrade_gui:1054
+msgid "About Kernel Upgrade"
+msgstr "Kernel Upgrade について"
+
+#: kernel_upgrade_gui:1060
+msgid "System-wide installation"
+msgstr "システム全体へのインストール"
+
+#: kernel_upgrade_gui:1082
+msgid "Compile, install and Secure Boot sign mainline Linux kernels."
+msgstr "メインライン Linux カーネルのビルド、インストール、セキュアブート署名を行います。"
+
+#: kernel_upgrade_gui:1095
+msgid "Running kernel"
+msgstr "実行中のカーネル"
+
+#: kernel_upgrade_gui:1114
+msgid "Target version"
+msgstr "対象バージョン"
+
+#: kernel_upgrade_gui:1115
+msgid "Kernel version"
+msgstr "カーネルバージョン"
+
+#: kernel_upgrade_gui:1116
+msgid "Loading versions from kernel.org …"
+msgstr "kernel.org からバージョンを読み込んでいます …"
+
+#: kernel_upgrade_gui:1118
+msgid "Custom version, e.g. 6.12.1"
+msgstr "任意のバージョン（例: 6.12.1）"
+
+#: kernel_upgrade_gui:1124
+msgid "Options"
+msgstr "オプション"
+
+#: kernel_upgrade_gui:1126
+msgid "Safety reboot with cleanup"
+msgstr "クリーンアップ付きの安全な再起動"
+
+#: kernel_upgrade_gui:1127
+msgid "Reboots once into the distribution kernel, removes all old custom kernels and continues the build automatically."
+msgstr "一度だけディストリビューションカーネルで再起動し、古い自作カーネルをすべて削除してから、自動でビルドを続行します。"
+
+#: kernel_upgrade_gui:1130
+msgid "Remove old custom kernels"
+msgstr "古い自作カーネルを削除"
+
+#: kernel_upgrade_gui:1131
+msgid "Deletes earlier self-built kernels including modules, headers and build leftovers."
+msgstr "以前にビルドしたカーネルを、モジュール、ヘッダー、ビルドの残りごと削除します。"
+
+#: kernel_upgrade_gui:1133
+msgid "Also remove orphaned kernel packages"
+msgstr "孤立したカーネルパッケージも削除"
+
+#: kernel_upgrade_gui:1134 kernel_upgrade_gui:1374
+msgid "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed."
+msgstr "クリーンアップのたびに: もうインストールされていないディストリビューションカーネルのヘッダー、ツール、設定の残り。"
+
+#: kernel_upgrade_gui:1136 kernel_upgrade_gui:1190
+msgid "Install autosign hook"
+msgstr "自動署名フックをインストール"
+
+#: kernel_upgrade_gui:1137
+msgid "Automatically signs every newly installed kernel from now on."
+msgstr "今後、新しくインストールされたカーネルすべてに自動で署名します。"
+
+#: kernel_upgrade_gui:1140
+msgid "Install debug package"
+msgstr "デバッグパッケージをインストール"
+
+#: kernel_upgrade_gui:1141
+msgid "Several GB - only needed for kernel debugging."
+msgstr "数 GB - カーネルのデバッグにのみ必要です。"
+
+#: kernel_upgrade_gui:1143
+msgid "Keep source tree"
+msgstr "ソースツリーを残す"
+
+#: kernel_upgrade_gui:1144
+msgid "Otherwise it is deleted after a successful build (saves up to 40 GB)."
+msgstr "残さない場合はビルド成功後に削除されます（最大 40 GB 節約）。"
+
+#: kernel_upgrade_gui:1146
+msgid "Parallel build jobs"
+msgstr "並列ビルドジョブ数"
+
+#: kernel_upgrade_gui:1148
+msgid "Build folder"
+msgstr "ビルドフォルダー"
+
+#: kernel_upgrade_gui:1151
+msgid "Use the default folder"
+msgstr "既定のフォルダーを使う"
+
+#: kernel_upgrade_gui:1154
+msgid "Change …"
+msgstr "変更 …"
+
+#: kernel_upgrade_gui:1160
+msgid "Download server"
+msgstr "ダウンロードサーバー"
+
+#: kernel_upgrade_gui:1161
+msgid "For the kernel sources. “Automatic” uses a mirror in China on Chinese systems; the checksum always comes from kernel.org."
+msgstr "カーネルソース用です。「自動」は中国語のシステムでは中国国内のミラーを使います。チェックサムは常に kernel.org から取得します。"
+
+#: kernel_upgrade_gui:1174
+msgid "Disk space needed (estimate)"
+msgstr "必要なディスク容量（見積もり）"
+
+#: kernel_upgrade_gui:1175
+msgid "For download, build and installation. Areas on the same drive are added up."
+msgstr "ダウンロード、ビルド、インストール用です。同じドライブ上の領域は合算されます。"
+
+#: kernel_upgrade_gui:1185
+msgid "MOK key"
+msgstr "MOK キー"
+
+#: kernel_upgrade_gui:1186
+msgid "Autosign hook"
+msgstr "自動署名フック"
+
+#: kernel_upgrade_gui:1218
+msgid "Installed kernels"
+msgstr "インストール済みのカーネル"
+
+#: kernel_upgrade_gui:1219
+msgid "Distribution kernels are never modified by this app."
+msgstr "このアプリはディストリビューションのカーネルを変更しません。"
+
+#: kernel_upgrade_gui:1220
+msgid "Clean up everything"
+msgstr "すべてクリーンアップ"
+
+#: kernel_upgrade_gui:1221
+msgid "Removes all custom kernels except the running one and all leftovers"
+msgstr "実行中のもの以外のすべての自作カーネルと、すべての残りを削除します"
+
+#: kernel_upgrade_gui:1227
+msgid "Leftovers without a kernel"
+msgstr "カーネルのない残り"
+
+#: kernel_upgrade_gui:1228
+msgid "Orphaned module, header or debug directories of earlier builds."
+msgstr "以前のビルドで残った孤立したモジュール、ヘッダー、デバッグのフォルダー。"
+
+#: kernel_upgrade_gui:1242 kernel_upgrade_gui:1661
+msgid "Host kernel (container)"
+msgstr "ホストのカーネル（コンテナー）"
+
+#: kernel_upgrade_gui:1244 kernel_upgrade_gui:1662
+msgid "Not installed in /boot"
+msgstr "/boot にインストールされていません"
+
+#: kernel_upgrade_gui:1246 kernel_upgrade_gui:1660
+msgid "Custom build"
+msgstr "自作ビルド"
+
+#: kernel_upgrade_gui:1246
+msgid "Distribution"
+msgstr "ディストリビューション"
+
+#: kernel_upgrade_gui:1247
+msgid " · running"
+msgstr " · 実行中"
+
+#: kernel_upgrade_gui:1250
+msgid "Sign with MOK"
+msgstr "MOK で署名"
+
+#: kernel_upgrade_gui:1252
+#, python-brace-format
+msgid "Signing {v}"
+msgstr "{v} に署名しています"
+
+#: kernel_upgrade_gui:1255 kernel_upgrade_gui:1267 kernel_upgrade_gui:1760
+msgid "Remove"
+msgstr "削除"
+
+#: kernel_upgrade_gui:1265
+msgid "No kernel image present any more"
+msgstr "カーネルイメージはもうありません"
+
+#: kernel_upgrade_gui:1269
+#, python-brace-format
+msgid "Removing leftovers of {v}"
+msgstr "{v} の残りを削除しています"
+
+#: kernel_upgrade_gui:1287
+msgid "Ready"
+msgstr "準備完了"
+
+#: kernel_upgrade_gui:1293 kernel_upgrade_gui:1696
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: kernel_upgrade_gui:1305
+msgid "Send"
+msgstr "送信"
+
+#: kernel_upgrade_gui:1322
+msgid "Send input to the script …"
+msgstr "スクリプトに入力を送信 …"
+
+#: kernel_upgrade_gui:1325
+msgid "Enter password and press Enter"
+msgstr "パスワードを入力して Enter キーを押してください"
+
+#: kernel_upgrade_gui:1343
+#, python-brace-format
+msgid "no output (code {returncode})"
+msgstr "出力なし（コード {returncode}）"
+
+#: kernel_upgrade_gui:1349
+msgid "Enabled"
+msgstr "有効"
+
+#: kernel_upgrade_gui:1350
+msgid "Disabled"
+msgstr "無効"
+
+#: kernel_upgrade_gui:1351
+msgid "No UEFI"
+msgstr "UEFI なし"
+
+#: kernel_upgrade_gui:1352
+msgid "Unknown"
+msgstr "不明"
+
+#: kernel_upgrade_gui:1354
+msgid "Enrolled"
+msgstr "登録済み"
+
+#: kernel_upgrade_gui:1355
+msgid "Enrollment pending"
+msgstr "登録待ち"
+
+#: kernel_upgrade_gui:1356
+msgid "Present, not enrolled"
+msgstr "あり、未登録"
+
+#: kernel_upgrade_gui:1357
+msgid "Missing"
+msgstr "なし"
+
+#: kernel_upgrade_gui:1360
+msgid "Installed"
+msgstr "インストール済み"
+
+#: kernel_upgrade_gui:1361
+msgid "Outdated"
+msgstr "古い"
+
+#: kernel_upgrade_gui:1362
+msgid "Not installed"
+msgstr "未インストール"
+
+#: kernel_upgrade_gui:1364
+msgid "Update"
+msgstr "更新"
+
+#: kernel_upgrade_gui:1364
+msgid "Install"
+msgstr "インストール"
+
+#: kernel_upgrade_gui:1369
+msgid "From custom build"
+msgstr "自作ビルド由来"
+
+#: kernel_upgrade_gui:1370
+msgid "Will be restored to the distribution version during cleanup."
+msgstr "クリーンアップ時にディストリビューションのバージョンに戻します。"
+
+#: kernel_upgrade_gui:1375
+#, python-brace-format
+msgid " Currently found: {orphans} packages."
+msgstr " 現在見つかったパッケージ: {orphans} 個。"
+
+#: kernel_upgrade_gui:1376
+msgid " None found at the moment."
+msgstr " 現在は見つかっていません。"
+
+#: kernel_upgrade_gui:1387
+#, python-brace-format
+msgid "Could not read status: {reason}"
+msgstr "状態を読み込めませんでした: {reason}"
+
+#: kernel_upgrade_gui:1418
+#, python-brace-format
+msgid "Settings could not be saved: {exc}"
+msgstr "設定を保存できませんでした: {exc}"
+
+#: kernel_upgrade_gui:1453
+msgid "Choose build folder"
+msgstr "ビルドフォルダーを選択"
+
+#: kernel_upgrade_gui:1473
+msgid "The folder is not empty - the build uses the subfolder “kernel_upgrade_build”."
+msgstr "フォルダーが空ではありません - ビルドにはサブフォルダー「kernel_upgrade_build」を使います。"
+
+#: kernel_upgrade_gui:1498
+#, python-brace-format
+msgid "~{need} needed · {free} free"
+msgstr "必要 約 {need} · 空き {free}"
+
+#: kernel_upgrade_gui:1500
+#, python-brace-format
+msgid "{path} – not enough space"
+msgstr "{path} – 容量不足"
+
+#: kernel_upgrade_gui:1504
+msgid "On the next reboot choose “Enroll MOK” in the blue MOK manager and enter the one-time password."
+msgstr "次回の再起動時に青い MOK マネージャーで「Enroll MOK」を選び、ワンタイムパスワードを入力してください。"
+
+#: kernel_upgrade_gui:1508
+msgid "An aborted reboot sequence is still armed (autostart entry and one-time GRUB boot)."
+msgstr "中断された再起動処理がまだ有効です（自動起動エントリーと一回限りの GRUB 起動）。"
+
+#: kernel_upgrade_gui:1509
+msgid "Clean up now"
+msgstr "今すぐクリーンアップ"
+
+#: kernel_upgrade_gui:1514
+#, python-brace-format
+msgid "Kernel Upgrade {latest} is available (installed: {current})."
+msgstr "Kernel Upgrade {latest} が利用可能です（インストール済み: {current}）。"
+
+#: kernel_upgrade_gui:1515
+msgid "Update now"
+msgstr "今すぐ更新"
+
+#: kernel_upgrade_gui:1552
+#, python-brace-format
+msgid "Update {short_version}"
+msgstr "{short_version} に更新"
+
+#: kernel_upgrade_gui:1553
+msgid "Update script and GUI to the latest version"
+msgstr "スクリプトと GUI を最新版に更新"
+
+#: kernel_upgrade_gui:1560
+msgid "Git checkout: please update with “git pull”."
+msgstr "git のチェックアウト: 「git pull」で更新してください。"
+
+#: kernel_upgrade_gui:1562
+msgid "No write permission for the installed script."
+msgstr "インストール済みのスクリプトへの書き込み権限がありません。"
+
+#: kernel_upgrade_gui:1564
+msgid "Update server not reachable."
+msgstr "更新サーバーに接続できません。"
+
+#: kernel_upgrade_gui:1566
+#, python-brace-format
+msgid "Kernel Upgrade is up to date ({short_version})."
+msgstr "Kernel Upgrade は最新です（{short_version}）。"
+
+#: kernel_upgrade_gui:1570
+msgid "Updating Kernel Upgrade"
+msgstr "Kernel Upgrade を更新しています"
+
+#: kernel_upgrade_gui:1578
+msgid "Kernel Upgrade has been updated"
+msgstr "Kernel Upgrade を更新しました"
+
+#: kernel_upgrade_gui:1579
+msgid "The new version of the interface is installed. Restart now to use it?"
+msgstr "新しいバージョンの画面がインストールされました。今すぐ再起動して使いますか？"
+
+#: kernel_upgrade_gui:1580
+msgid "Restart"
+msgstr "再起動"
+
+#: kernel_upgrade_gui:1584
+msgid "A task is still running."
+msgstr "まだタスクが実行中です。"
+
+#: kernel_upgrade_gui:1603
+msgid "Waiting for network connection …"
+msgstr "ネットワーク接続を待っています …"
+
+#: kernel_upgrade_gui:1621
+msgid "Latest stable version (automatic)"
+msgstr "最新の安定版（自動）"
+
+#: kernel_upgrade_gui:1623
+msgid "kernel.org not reachable"
+msgstr "kernel.org に接続できません"
+
+#: kernel_upgrade_gui:1624
+msgid "Custom version …"
+msgstr "任意のバージョン …"
+
+#: kernel_upgrade_gui:1663
+msgid "Distribution kernel"
+msgstr "ディストリビューションのカーネル"
+
+#: kernel_upgrade_gui:1669
+msgid "Up to date"
+msgstr "最新"
+
+#: kernel_upgrade_gui:1670
+#, python-brace-format
+msgid "The latest stable version {latest} is already installed."
+msgstr "最新の安定版 {latest} はインストール済みです。"
+
+#: kernel_upgrade_gui:1672
+msgid "Update available"
+msgstr "更新があります"
+
+#: kernel_upgrade_gui:1673
+#, python-brace-format
+msgid "Latest stable version on kernel.org: {latest}"
+msgstr "kernel.org の最新の安定版: {latest}"
+
+#: kernel_upgrade_gui:1680
+msgid "Choose a version"
+msgstr "バージョンを選択"
+
+#: kernel_upgrade_gui:1682
+#, python-brace-format
+msgid "Rebuild {version}"
+msgstr "{version} を再ビルド"
+
+#: kernel_upgrade_gui:1684
+msgid "Build & install"
+msgstr "ビルドしてインストール"
+
+#: kernel_upgrade_gui:1686
+#, python-brace-format
+msgid "Build & install {version}"
+msgstr "{version} をビルドしてインストール"
+
+#: kernel_upgrade_gui:1715
+#, python-brace-format
+msgid "Building kernel {version}"
+msgstr "カーネル {version} をビルドしています"
+
+#: kernel_upgrade_gui:1722
+msgid "Probably not enough disk space"
+msgstr "ディスク容量が足りない可能性があります"
+
+#: kernel_upgrade_gui:1723
+#, python-brace-format
+msgid ""
+"According to the estimate there is not enough space for: {areas}.\n"
+"\n"
+"Use “Build folder” to choose a folder on a larger drive."
+msgstr ""
+"見積もりでは次の容量が足りません: {areas}。\n"
+"\n"
+"「ビルドフォルダー」で、より大きなドライブ上のフォルダーを選んでください。"
+
+#: kernel_upgrade_gui:1724
+msgid "Build anyway"
+msgstr "それでもビルド"
+
+#: kernel_upgrade_gui:1733
+msgid "The computer is going to reboot"
+msgstr "コンピューターを再起動します"
+
+#: kernel_upgrade_gui:1734
+#, python-brace-format
+msgid ""
+"All downloads are done first. After a 10 second countdown the system then reboots once into the distribution kernel {stock}. After login this app opens again, removes the old custom kernels and continues the build – even if the network is not up yet.\n"
+"\n"
+"Please save all open documents first."
+msgstr ""
+"まずすべてのダウンロードを行います。10 秒のカウントダウンの後、システムは一度だけディストリビューションカーネル {stock} で再起動します。ログイン後にこのアプリが再び開き、古い自作カーネルを削除してビルドを続行します – ネットワークがまだつながっていなくても続行します。\n"
+"\n"
+"先に開いている文書をすべて保存してください。"
+
+#: kernel_upgrade_gui:1735
+msgid "Reboot & build"
+msgstr "再起動してビルド"
+
+#: kernel_upgrade_gui:1746
+msgid "Clean up everything?"
+msgstr "すべてクリーンアップしますか？"
+
+#: kernel_upgrade_gui:1747
+msgid "Removes all custom kernels except the running one, orphaned modules/headers, old build leftovers and reverts an aborted reboot sequence. Distribution kernels stay untouched."
+msgstr "実行中のもの以外のすべての自作カーネル、孤立したモジュール/ヘッダー、古いビルドの残りを削除し、中断された再起動処理を取り消します。ディストリビューションのカーネルには手を付けません。"
+
+#: kernel_upgrade_gui:1749
+msgid ""
+"\n"
+"\n"
+"Orphaned packages of old distribution kernels are removed as well (option “Also remove orphaned kernel packages”)."
+msgstr ""
+"\n"
+"\n"
+"古いディストリビューションカーネルの孤立パッケージも削除します（オプション「孤立したカーネルパッケージも削除」）。"
+
+#: kernel_upgrade_gui:1751
+msgctxt "button"
+msgid "Clean up"
+msgstr "クリーンアップ"
+
+#: kernel_upgrade_gui:1752
+msgid "Cleanup"
+msgstr "クリーンアップ"
+
+#: kernel_upgrade_gui:1758
+#, python-brace-format
+msgid "Remove kernel {version}?"
+msgstr "カーネル {version} を削除しますか？"
+
+#: kernel_upgrade_gui:1759
+msgid "Kernel image, modules, headers and debug symbols of this version will be deleted."
+msgstr "このバージョンのカーネルイメージ、モジュール、ヘッダー、デバッグシンボルを削除します。"
+
+#: kernel_upgrade_gui:1761
+#, python-brace-format
+msgid "Removing {version}"
+msgstr "{version} を削除しています"
+
+#: kernel_upgrade_gui:1765
+msgid "Resuming after reboot"
+msgstr "再起動後に再開しています"
+
+#: kernel_upgrade_gui:1774
+msgid "A task is already running."
+msgstr "すでにタスクが実行中です。"
+
+#: kernel_upgrade_gui:1827
+#, python-brace-format
+msgid "Step {num}/{total} · {title}"
+msgstr "ステップ {num}/{total} · {title}"
+
+#: kernel_upgrade_gui:1831
+msgid "Reboot imminent …"
+msgstr "まもなく再起動します …"
+
+#: kernel_upgrade_gui:1844
+#, python-brace-format
+msgid "{task_title}: finished"
+msgstr "{task_title}: 完了"
+
+#: kernel_upgrade_gui:1846
+#, python-brace-format
+msgid "{task_title}: failed or cancelled (code {code})"
+msgstr "{task_title}: 失敗または取り消し（コード {code}）"
+
+#: kernel_upgrade_gui:1861
+msgid "A task is still running"
+msgstr "まだタスクが実行中です"
+
+#: kernel_upgrade_gui:1862
+msgid "Closing will cancel the running task."
+msgstr "閉じると実行中のタスクは取り消されます。"
+
+#: kernel_upgrade_gui:1863
+msgid "Cancel task & close"
+msgstr "タスクを取り消して閉じる"
+
+#: kernel_upgrade_gui:1894
+msgid "kernel_upgrade not found"
+msgstr "kernel_upgrade が見つかりません"
+
+#: kernel_upgrade_gui:1895
+msgid "The script must be in the same folder as the GUI or in your PATH."
+msgstr "スクリプトは GUI と同じフォルダー、または PATH の中に置く必要があります。"

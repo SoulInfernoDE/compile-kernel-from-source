@@ -1,0 +1,1674 @@
+# Russian translations for kernel_upgrade package.
+# Copyright (C) 2026 THE kernel_upgrade'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the kernel_upgrade package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kernel_upgrade\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 14:22+0100\n"
+"PO-Revision-Date: 2026-12-16 14:22+0100\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: ru\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: kernel_upgrade:86
+msgid ""
+"Usage: kernel_upgrade [OPTIONS]\n"
+"\n"
+"A fully automated script to compile, install, and sign.\n"
+"\n"
+"Build:\n"
+"  --kernelversion VER      Force a version (e.g. 6.12.1) or pick a channel:\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 Number of parallel build jobs (default: all cores).\n"
+"  --build-dir DIR          Build folder (default: ~/Downloads/kernel_upgrade_build).\n"
+"                           If DIR is not empty, \"kernel_upgrade_build\" is created in it.\n"
+"  --mirror NAME            Download server for the kernel sources: auto (default),\n"
+"                           kernel.org, tuna, ustc, aliyun or a custom URL.\n"
+"                           \"auto\" uses a mirror in China on Chinese systems.\n"
+"  --no-reboot              No safety reboot; build from the running custom kernel.\n"
+"  --purge-custom           Deletes old custom kernels including leftovers.\n"
+"  --purge-orphans          During cleanups, also remove orphaned packages of old\n"
+"                           distribution kernels (headers, tools, config remnants).\n"
+"                           Default: on.\n"
+"  --no-purge-orphans       Do not remove orphaned packages.\n"
+"  --with-dbg               Also install the (large) debug package.\n"
+"  --keep-source            Keep the source tree after a successful build.\n"
+"  --install-only           Only install existing finished packages, do not build.\n"
+"  --ignore-space           Continue even if the estimate says there is too little space.\n"
+"  -y, --yes                Answer all prompts with their default.\n"
+"  --no-autosign            Do not (re)install the autosign hook.\n"
+"  --dry-run                Only show what would happen (no changes).\n"
+"\n"
+"Manage:\n"
+"  --list                   Show installed kernels and available versions.\n"
+"  --remove VER             Remove a single custom kernel.\n"
+"  --cleanup                Only clean up (old custom kernels, leftovers), no build.\n"
+"  --signonly [VER]         Only sign a kernel in /boot.\n"
+"  --installautosign        Install/update the autosign hook.\n"
+"  --uninstallautosign      Remove the autosign hook.\n"
+"  --install-system         Install script, GUI and icon to ~/.scripts.\n"
+"  --update                 Update script and GUI to the latest version.\n"
+"  --update-check           Only check whether an update exists (JSON, for the GUI).\n"
+"  --no-update              Skip the update check for this run.\n"
+"  --status-json            System status as JSON (used by the GUI).\n"
+"  --version                Show script version.\n"
+"  -h, --help               Show this help.\n"
+"\n"
+"Kernel configuration:\n"
+"  --edit-config            Edit the kernel options in the terminal (make menuconfig);\n"
+"                           changes are saved to the config fragment.\n"
+"  --check-config           Show which entries of the config fragment take effect.\n"
+"  --prepare-config         Only prepare sources and data for the config editor (GUI).\n"
+"\n"
+"Settings (also saved by the GUI): ~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"Command line options take precedence."
+msgstr ""
+"Использование: kernel_upgrade [ПАРАМЕТРЫ]\n"
+"\n"
+"Полностью автоматический скрипт для сборки, установки и подписи ядра.\n"
+"\n"
+"Сборка:\n"
+"  --kernelversion VER      Задать версию (например, 6.12.1) или выбрать канал:\n"
+"                           stable | longterm | mainline\n"
+"  --jobs N                 Число параллельных заданий сборки (по умолчанию: все ядра ЦП).\n"
+"  --build-dir DIR          Папка сборки (по умолчанию: ~/Downloads/kernel_upgrade_build).\n"
+"                           Если DIR не пуста, в ней создаётся «kernel_upgrade_build».\n"
+"  --mirror NAME            Сервер загрузки исходников ядра: auto (по умолчанию),\n"
+"                           kernel.org, tuna, ustc, aliyun или свой URL.\n"
+"                           «auto» в китайских системах использует зеркало в Китае.\n"
+"  --no-reboot              Без защитной перезагрузки; собирать из работающего собственного ядра.\n"
+"  --purge-custom           Удаляет старые собственные ядра вместе с остатками.\n"
+"  --purge-orphans          При очистке удалять также осиротевшие пакеты старых ядер\n"
+"                           дистрибутива (заголовки, утилиты, остатки конфигурации).\n"
+"                           По умолчанию: включено.\n"
+"  --no-purge-orphans       Не удалять осиротевшие пакеты.\n"
+"  --with-dbg               Установить также (большой) отладочный пакет.\n"
+"  --keep-source            Сохранить дерево исходников после успешной сборки.\n"
+"  --install-only           Только установить готовые пакеты, без сборки.\n"
+"  --ignore-space           Продолжить, даже если по оценке места недостаточно.\n"
+"  -y, --yes                Отвечать на все вопросы значением по умолчанию.\n"
+"  --no-autosign            Не устанавливать (повторно) хук автоподписи.\n"
+"  --dry-run                Только показать, что произойдёт (без изменений).\n"
+"\n"
+"Управление:\n"
+"  --list                   Показать установленные ядра и доступные версии.\n"
+"  --remove VER             Удалить одно собственное ядро.\n"
+"  --cleanup                Только очистка (старые собственные ядра, остатки), без сборки.\n"
+"  --signonly [VER]         Только подписать ядро в /boot.\n"
+"  --installautosign        Установить/обновить хук автоподписи.\n"
+"  --uninstallautosign      Удалить хук автоподписи.\n"
+"  --install-system         Установить скрипт, интерфейс и значок в ~/.scripts.\n"
+"  --update                 Обновить скрипт и интерфейс до последней версии.\n"
+"  --update-check           Только проверить наличие обновления (JSON, для интерфейса).\n"
+"  --no-update              Пропустить проверку обновлений при этом запуске.\n"
+"  --status-json            Состояние системы в JSON (используется интерфейсом).\n"
+"  --version                Показать версию скрипта.\n"
+"  -h, --help               Показать эту справку.\n"
+"\n"
+"Конфигурация ядра:\n"
+"  --edit-config            Изменить параметры ядра в терминале (make menuconfig);\n"
+"                           изменения сохраняются во фрагменте конфигурации.\n"
+"  --check-config           Показать, какие записи фрагмента конфигурации действуют.\n"
+"  --prepare-config         Только подготовить исходники и данные для редактора конфигурации (интерфейс).\n"
+"\n"
+"Настройки (сохраняются и интерфейсом): ~/.config/kernel_upgrade/kernel_upgrade.conf\n"
+"Параметры командной строки имеют приоритет."
+
+#: kernel_upgrade:189
+#, sh-format
+msgid "Error: ${option} needs an argument."
+msgstr "Ошибка: ${option} требует аргумент."
+
+#: kernel_upgrade:230
+msgid "Error: --jobs expects a number."
+msgstr "Ошибка: --jobs ожидает число."
+
+#: kernel_upgrade:232
+#, sh-format
+msgid "Unknown option: ${option}"
+msgstr "Неизвестный параметр: ${option}"
+
+#: kernel_upgrade:239
+msgid "Please run without sudo."
+msgstr "Запустите без sudo."
+
+#: kernel_upgrade:241
+msgid "Only the installation is possible via pipe. Afterwards: kernel_upgrade [OPTIONS]"
+msgstr "Через конвейер возможна только установка. Затем: kernel_upgrade [ПАРАМЕТРЫ]"
+
+#: kernel_upgrade:396
+msgid "curl is missing - cannot check for updates."
+msgstr "Нет curl - проверка обновлений невозможна."
+
+#: kernel_upgrade:397
+msgid "Git checkout detected - please update via 'git pull'."
+msgstr "Обнаружена копия git - обновляйте командой 'git pull'."
+
+#: kernel_upgrade:398
+#, sh-format
+msgid "No write permission for ${SELF}."
+msgstr "Нет прав на запись в ${SELF}."
+
+#: kernel_upgrade:406
+#, sh-format
+msgid "Update server unreachable: ${UPDATE_URL}"
+msgstr "Сервер обновлений недоступен: ${UPDATE_URL}"
+
+#: kernel_upgrade:412
+#, sh-format
+msgid "Script and GUI are up to date (${SCRIPT_VERSION})."
+msgstr "Скрипт и интерфейс актуальны (${SCRIPT_VERSION})."
+
+#: kernel_upgrade:415
+#, sh-format
+msgid "Update found: ${remote} (current: ${SCRIPT_VERSION})"
+msgstr "Найдено обновление: ${remote} (текущая: ${SCRIPT_VERSION})"
+
+#: kernel_upgrade:419
+#, sh-format
+msgid "Update aborted: ${reason} Continuing with the current version..."
+msgstr "Обновление прервано: ${reason} Продолжаем с текущей версией..."
+
+#: kernel_upgrade:422
+msgid "The script is invalid."
+msgstr "Скрипт недействителен."
+
+#: kernel_upgrade:430
+msgid "The GUI could not be downloaded or verified."
+msgstr "Не удалось загрузить или проверить интерфейс."
+
+#: kernel_upgrade:464
+#, sh-format
+msgid "Updated to ${remote} (script and GUI)!"
+msgstr "Обновлено до ${remote} (скрипт и интерфейс)!"
+
+#: kernel_upgrade:466
+#, sh-format
+msgid "Updated to ${remote}!"
+msgstr "Обновлено до ${remote}!"
+
+#: kernel_upgrade:639
+#, sh-format
+msgid "Pre-downloading linux-libc-dev ${cand}..."
+msgstr "Предварительная загрузка linux-libc-dev ${cand}..."
+
+#: kernel_upgrade:641
+msgid "Pre-download of linux-libc-dev failed."
+msgstr "Не удалось предварительно загрузить linux-libc-dev."
+
+#: kernel_upgrade:650
+msgid "linux-libc-dev comes from a custom build, but no repository version was found."
+msgstr "linux-libc-dev получен из собственной сборки, но в репозиториях не найдено ни одной версии."
+
+#: kernel_upgrade:653
+#, sh-format
+msgid "Restoring the distribution's linux-libc-dev (${cand})..."
+msgstr "Восстановление linux-libc-dev из дистрибутива (${cand})..."
+
+#: kernel_upgrade:655
+msgid "Could not restore linux-libc-dev."
+msgstr "Не удалось восстановить linux-libc-dev."
+
+#: kernel_upgrade:676
+#, sh-format
+msgid "Removed old build leftovers in ${CPATH}."
+msgstr "Удалены старые остатки сборки в ${CPATH}."
+
+#: kernel_upgrade:683
+msgid "No custom kernels to delete."
+msgstr "Нет собственных ядер для удаления."
+
+#: kernel_upgrade:686
+#, sh-format
+msgid "Removing: ${versions}"
+msgstr "Удаление: ${versions}"
+
+#: kernel_upgrade:738
+#, sh-format
+msgid "Note: found ${count} orphaned packages of old distribution kernels. Remove them with --purge-orphans."
+msgstr "Примечание: найдено осиротевших пакетов старых ядер дистрибутива: ${count}. Удалите их с помощью --purge-orphans."
+
+#: kernel_upgrade:741
+msgid "Orphaned distribution packages without a matching kernel:"
+msgstr "Осиротевшие пакеты дистрибутива без соответствующего ядра:"
+
+#: kernel_upgrade:744
+msgid "Could not remove orphaned distribution packages."
+msgstr "Не удалось удалить осиротевшие пакеты дистрибутива."
+
+#: kernel_upgrade:748
+msgid "Cleaning up old custom kernel leftovers..."
+msgstr "Очистка остатков старых собственных ядер..."
+
+#: kernel_upgrade:751
+#, sh-format
+msgid "Skipping the running kernel ${running}."
+msgstr "Работающее ядро ${running} пропущено."
+
+#: kernel_upgrade:757
+msgid "System cleanup finished."
+msgstr "Очистка системы завершена."
+
+#: kernel_upgrade:762 kernel_upgrade:1135
+#, sh-format
+msgid "Invalid version: ${v}"
+msgstr "Недопустимая версия: ${v}"
+
+#: kernel_upgrade:763
+msgid "The running kernel cannot be removed."
+msgstr "Работающее ядро нельзя удалить."
+
+#: kernel_upgrade:765
+#, sh-format
+msgid "${v} is a distribution kernel and will not be touched."
+msgstr "${v} - ядро дистрибутива, оно не будет затронуто."
+
+#: kernel_upgrade:815
+#, sh-format
+msgid "GRUB default set to ${release}."
+msgstr "Ядро GRUB по умолчанию установлено: ${release}."
+
+#: kernel_upgrade:817
+#, sh-format
+msgid "Could not set the GRUB default to ${release}."
+msgstr "Не удалось сделать ${release} ядром GRUB по умолчанию."
+
+#: kernel_upgrade:821
+#, sh-format
+msgid "GRUB boots ${release} by default."
+msgstr "GRUB по умолчанию загружает ${release}."
+
+#: kernel_upgrade:823
+#, sh-format
+msgid "Note: GRUB boots the newest kernel (${newest}) by default. You find ${release} under 'Advanced options'."
+msgstr "Примечание: GRUB по умолчанию загружает самое новое ядро (${newest}). ${release} находится в разделе 'Дополнительные параметры'."
+
+#: kernel_upgrade:826
+#, sh-format
+msgid "Note: GRUB_DEFAULT is pinned to '${def}' in /etc/default/grub and was not changed."
+msgstr "Примечание: GRUB_DEFAULT жёстко задан как '${def}' в /etc/default/grub и не изменён."
+
+#: kernel_upgrade:832
+msgid "Press Enter to close..."
+msgstr "Нажмите Enter, чтобы закрыть..."
+
+#: kernel_upgrade:840
+msgid "No terminal found. Please continue manually: kernel_upgrade --purge-custom"
+msgstr "Терминал не найден. Продолжите вручную: kernel_upgrade --purge-custom"
+
+#: kernel_upgrade:860
+msgid "Resuming kernel upgrade after reboot..."
+msgstr "Продолжение обновления ядра после перезагрузки..."
+
+#: kernel_upgrade:864
+#, sh-format
+msgid "Warning: the system is still running the custom kernel ${running}. It will not be removed."
+msgstr "Внимание: система всё ещё работает на собственном ядре ${running}. Оно не будет удалено."
+
+#: kernel_upgrade:872
+msgid "Reboot cancelled - everything reverted."
+msgstr "Перезагрузка отменена - всё возвращено."
+
+#: kernel_upgrade:878
+msgid "Safety boot: a custom kernel is running."
+msgstr "Защитная загрузка: работает собственное ядро."
+
+#: kernel_upgrade:879
+msgid "All downloads are done. The system reboots once into the official distribution kernel, removes old custom kernels and resumes the build automatically after login - even if the network is not up yet."
+msgstr "Все загрузки завершены. Система один раз загрузится с официальным ядром дистрибутива, удалит старые собственные ядра и после входа автоматически продолжит сборку - даже если сеть ещё недоступна."
+
+#: kernel_upgrade:880
+msgid "(Use --no-reboot to skip the reboot.)"
+msgstr "(Используйте --no-reboot, чтобы пропустить перезагрузку.)"
+
+#: kernel_upgrade:883
+msgid "Error: no official distribution kernel found in /boot!"
+msgstr "Ошибка: в /boot не найдено официальное ядро дистрибутива!"
+
+#: kernel_upgrade:886
+#, sh-format
+msgid "Error: no GRUB entry for ${target} found in ${GRUB_CFG}!"
+msgstr "Ошибка: в ${GRUB_CFG} нет пункта GRUB для ${target}!"
+
+#: kernel_upgrade:888
+#, sh-format
+msgid "Selected kernel for reboot: ${target}"
+msgstr "Ядро для перезагрузки: ${target}"
+
+#: kernel_upgrade:889
+#, sh-format
+msgid "GRUB entry: ${entry}"
+msgstr "Пункт GRUB: ${entry}"
+
+#: kernel_upgrade:906
+#, sh-format
+msgid "After reboot: kernel_upgrade ${args}"
+msgstr "После перезагрузки: kernel_upgrade ${args}"
+
+#: kernel_upgrade:931
+#, sh-format
+msgid "Rebooting in ${i} seconds... (press CTRL+C to abort)"
+msgstr "Перезагрузка через ${i} с... (CTRL+C для отмены)"
+
+#: kernel_upgrade:936
+msgid "Rebooting now..."
+msgstr "Перезагрузка..."
+
+#: kernel_upgrade:986
+msgid "Checking MOK keys..."
+msgstr "Проверка ключей MOK..."
+
+#: kernel_upgrade:993
+msgid "No keys found. Generate new UEFI keys?"
+msgstr "Ключи не найдены. Создать новые ключи UEFI?"
+
+#: kernel_upgrade:994
+msgid "Aborted."
+msgstr "Прервано."
+
+#: kernel_upgrade:1024
+msgid "MOK key is enrolled."
+msgstr "Ключ MOK зарегистрирован."
+
+#: kernel_upgrade:1028
+#, sh-format
+msgid "Secure Boot is disabled - skipping MOK enrollment. If needed later: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "Secure Boot отключён - регистрация MOK пропущена. При необходимости позже: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1030
+msgid "MOK key is not enrolled yet. Please set a one-time password now (enter it twice):"
+msgstr "Ключ MOK ещё не зарегистрирован. Задайте одноразовый пароль (введите его дважды):"
+
+#: kernel_upgrade:1034
+msgid "MOK enrollment (mokutil --import) failed - see the message above."
+msgstr "Не удалось зарегистрировать MOK (mokutil --import) - см. сообщение выше."
+
+#: kernel_upgrade:1035
+#, sh-format
+msgid "Continuing anyway. With Secure Boot enabled a self-signed kernel only boots after enrollment. Retry with: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+msgstr "Продолжаем всё равно. При включённом Secure Boot самоподписанное ядро загрузится только после регистрации. Повторите: sudo mokutil --import ${SYS_MOK_DIR}/MOK.der"
+
+#: kernel_upgrade:1083
+#, sh-format
+msgid "Autosign script configured at ${AUTOSIGN_PATH}."
+msgstr "Скрипт автоподписи настроен: ${AUTOSIGN_PATH}."
+
+#: kernel_upgrade:1093
+msgid "Outdated autosign hook found - updating."
+msgstr "Найден устаревший хук автоподписи - обновление."
+
+#: kernel_upgrade:1096
+msgid "Should the autosign script be installed?"
+msgstr "Установить скрипт автоподписи?"
+
+#: kernel_upgrade:1103
+#, sh-format
+msgid "Delete system keys in ${SYS_MOK_DIR} too?"
+msgstr "Удалить также системные ключи в ${SYS_MOK_DIR}?"
+
+#: kernel_upgrade:1110
+#, sh-format
+msgid "Kernel image ${img} not found."
+msgstr "Образ ядра ${img} не найден."
+
+#: kernel_upgrade:1113
+#, sh-format
+msgid "${img} is already signed with the MOK."
+msgstr "${img} уже подписан ключом MOK."
+
+#: kernel_upgrade:1118
+#, sh-format
+msgid "${img} signed."
+msgstr "${img} подписан."
+
+#: kernel_upgrade:1126
+msgid "No kernels found in /boot."
+msgstr "В /boot не найдено ядер."
+
+#: kernel_upgrade:1128
+msgid "Selection or version"
+msgstr "Выбор или версия"
+
+#: kernel_upgrade:1202
+msgid "Starting system-wide installation..."
+msgstr "Начало установки в систему..."
+
+#: kernel_upgrade:1222
+#, sh-format
+msgid "The GUI needs these packages: ${packages}"
+msgstr "Интерфейсу нужны пакеты: ${packages}"
+
+#: kernel_upgrade:1223
+msgid "Install now?"
+msgstr "Установить сейчас?"
+
+#: kernel_upgrade:1227
+msgid "GUI installed - find 'Kernel Upgrade' in your application menu."
+msgstr "Интерфейс установлен - 'Kernel Upgrade' находится в меню приложений."
+
+#: kernel_upgrade:1229
+#, sh-format
+msgid "GUI could not be installed (file ${GUI_NAME} not found)."
+msgstr "Не удалось установить интерфейс (файл ${GUI_NAME} не найден)."
+
+#: kernel_upgrade:1232
+msgid "System-wide installation finished! Restart the terminal or run 'source ~/.bashrc'."
+msgstr "Установка в систему завершена! Перезапустите терминал или выполните 'source ~/.bashrc'."
+
+#: kernel_upgrade:1273
+#, sh-format
+msgid "Unknown mirror: ${MIRROR} - using kernel.org."
+msgstr "Неизвестное зеркало: ${MIRROR} - используется kernel.org."
+
+#: kernel_upgrade:1294
+msgid "kernel.org not reachable - using the mirror's checksum list."
+msgstr "kernel.org недоступен - используется список контрольных сумм зеркала."
+
+#: kernel_upgrade:1391
+msgid "Disk space needed (estimate):"
+msgstr "Необходимое место на диске (оценка):"
+
+#: kernel_upgrade:1395
+msgid "Download & build"
+msgstr "Загрузка и сборка"
+
+#: kernel_upgrade:1396
+msgid "Installation"
+msgstr "Установка"
+
+#: kernel_upgrade:1401
+msgid "ok"
+msgstr "ok"
+
+#: kernel_upgrade:1402
+msgid "NOT ENOUGH SPACE"
+msgstr "НЕДОСТАТОЧНО МЕСТА"
+
+#: kernel_upgrade:1403
+msgid "free"
+msgstr "свободно"
+
+#: kernel_upgrade:1407
+msgid "  (Areas on the same file system are added up.)"
+msgstr "  (Области на одной файловой системе суммируются.)"
+
+#: kernel_upgrade:1487
+#, sh-format
+msgid "Installing ${t}..."
+msgstr "Установка ${t}..."
+
+#: kernel_upgrade:1497
+#, sh-format
+msgid "kernel.org is still not reachable after ${NET_WAIT} seconds. Please check your network connection."
+msgstr "kernel.org всё ещё недоступен через ${NET_WAIT} с. Проверьте сетевое подключение."
+
+#: kernel_upgrade:1501
+#, sh-format
+msgid "kernel.org is not reachable - waiting for the network connection (up to ${NET_WAIT} seconds)..."
+msgstr "kernel.org недоступен - ожидание сетевого подключения (до ${NET_WAIT} с)..."
+
+#: kernel_upgrade:1506
+msgid "Network connection is up."
+msgstr "Сетевое подключение установлено."
+
+#: kernel_upgrade:1512
+msgid "Installed kernels:"
+msgstr "Установленные ядра:"
+
+#: kernel_upgrade:1514
+msgid "host kernel (container), running"
+msgstr "ядро хоста (контейнер), работает"
+
+#: kernel_upgrade:1515
+msgid "not in /boot, running"
+msgstr "нет в /boot, работает"
+
+#: kernel_upgrade:1519
+msgid "running"
+msgstr "работает"
+
+#: kernel_upgrade:1523
+msgid "Available on kernel.org:"
+msgstr "Доступно на kernel.org:"
+
+#: kernel_upgrade:1860 kernel_upgrade:2220
+msgid "Installing dependencies..."
+msgstr "Установка зависимостей..."
+
+#: kernel_upgrade:1863 kernel_upgrade:2238
+msgid "Error: dependencies could not be installed."
+msgstr "Ошибка: не удалось установить зависимости."
+
+#: kernel_upgrade:1871 kernel_upgrade:2245
+msgid "Download kernel sources"
+msgstr "Загрузить исходники ядра"
+
+#: kernel_upgrade:1875 kernel_upgrade:2259
+#, sh-format
+msgid "Extracting ${TARBALL}..."
+msgstr "Распаковка ${TARBALL}..."
+
+#: kernel_upgrade:1878 kernel_upgrade:2262
+#, sh-format
+msgid "Source directory ${SRC_DIR} missing after extraction."
+msgstr "После распаковки нет папки исходников ${SRC_DIR}."
+
+#: kernel_upgrade:1880 kernel_upgrade:2266
+msgid "Configure kernel"
+msgstr "Настроить ядро"
+
+#: kernel_upgrade:1888 kernel_upgrade:2275
+msgid "No kernel configuration found to start from."
+msgstr "Не найдена конфигурация ядра в качестве основы."
+
+#: kernel_upgrade:1890 kernel_upgrade:2270
+#, sh-format
+msgid "Base configuration: ${BASE_CONFIG}"
+msgstr "Базовая конфигурация: ${BASE_CONFIG}"
+
+#: kernel_upgrade:1893 kernel_upgrade:1904 kernel_upgrade:1935
+msgid "make olddefconfig failed."
+msgstr "Ошибка make olddefconfig."
+
+#: kernel_upgrade:1895
+#, sh-format
+msgid "Kernel configuration ${KERNEL_VERSION} is ready for editing."
+msgstr "Конфигурация ядра ${KERNEL_VERSION} готова к редактированию."
+
+#: kernel_upgrade:1907
+msgid "The kernel configuration could not be read."
+msgstr "Не удалось прочитать конфигурацию ядра."
+
+#: kernel_upgrade:1920
+#, sh-format
+msgid "${symbol}: wanted ${wanted}, but the kernel sets ${actual} (missing dependency or option no longer exists)"
+msgstr "${symbol}: требуется ${wanted}, но ядро устанавливает ${actual} (нет зависимости или параметр больше не существует)"
+
+#: kernel_upgrade:1924
+#, sh-format
+msgid "All ${total} entries of the config fragment take effect."
+msgstr "Все ${total} записей фрагмента конфигурации действуют."
+
+#: kernel_upgrade:1926
+#, sh-format
+msgid "${bad} of ${total} entries of the config fragment do not take effect."
+msgstr "Не действуют ${bad} из ${total} записей фрагмента конфигурации."
+
+#: kernel_upgrade:1937
+msgid "The terminal editor needs an interactive terminal."
+msgstr "Редактору в терминале нужен интерактивный терминал."
+
+#: kernel_upgrade:1938
+msgid "The configuration editor was closed with an error."
+msgstr "Редактор конфигурации завершился с ошибкой."
+
+#: kernel_upgrade:1945
+msgid "No options were changed."
+msgstr "Параметры не изменены."
+
+#: kernel_upgrade:1947
+#, sh-format
+msgid "Saved to ${USER_FRAGMENT}:"
+msgstr "Сохранено в ${USER_FRAGMENT}:"
+
+#: kernel_upgrade:1990
+msgid "Removing leftovers of an aborted reboot sequence..."
+msgstr "Удаление остатков прерванной перезагрузки..."
+
+#: kernel_upgrade:2001
+#, sh-format
+msgid "Container detected: the running kernel ${running} belongs to the host. Kernels built here are not booted by this container."
+msgstr "Обнаружен контейнер: работающее ядро ${running} принадлежит хосту. Собранные здесь ядра этот контейнер не загружает."
+
+#: kernel_upgrade:2012
+msgid "A safety reboot is needed. All downloads are done first, so the build continues afterwards even without a network."
+msgstr "Нужна защитная перезагрузка. Сначала выполняются все загрузки, чтобы потом сборка продолжилась даже без сети."
+
+#: kernel_upgrade:2019
+msgid "Resolve version & dependencies"
+msgstr "Определить версию и зависимости"
+
+#: kernel_upgrade:2043
+#, sh-format
+msgid "Kernel sources ${KERNEL_VERSION} are already present - no network needed."
+msgstr "Исходники ядра ${KERNEL_VERSION} уже есть - сеть не нужна."
+
+#: kernel_upgrade:2046
+msgid "--dry-run needs curl and jq."
+msgstr "Для --dry-run нужны curl и jq."
+
+#: kernel_upgrade:2057 kernel_upgrade:2085
+#, sh-format
+msgid "Invalid kernel version: ${KERNEL_VERSION}"
+msgstr "Недопустимая версия ядра: ${KERNEL_VERSION}"
+
+#: kernel_upgrade:2060
+#, sh-format
+msgid "Kernel ${KERNEL_VERSION} is already built/installed!"
+msgstr "Ядро ${KERNEL_VERSION} уже собрано/установлено!"
+
+#: kernel_upgrade:2062
+msgid "Rebuild anyway?"
+msgstr "Всё равно пересобрать?"
+
+#: kernel_upgrade:2064
+msgid "The system is up to date - nothing to do."
+msgstr "Система актуальна - делать нечего."
+
+#: kernel_upgrade:2068
+msgid "Select an alternative version or type one manually:"
+msgstr "Выберите другую версию или введите её:"
+
+#: kernel_upgrade:2072
+#, sh-format
+msgid "Rebuild ${KERNEL_VERSION}"
+msgstr "Пересобрать ${KERNEL_VERSION}"
+
+#: kernel_upgrade:2073
+msgid "Quit"
+msgstr "Выход"
+
+#: kernel_upgrade:2074
+msgid "Selection or version (e.g. 6.12.1)"
+msgstr "Выбор или версия (например, 6.12.1)"
+
+#: kernel_upgrade:2104
+#, sh-format
+msgid "Using version: ${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+msgstr "Используемая версия: ${KERNEL_VERSION}  ->  ${EXPECT_REL}"
+
+#: kernel_upgrade:2114
+#, sh-format
+msgid "Download: ${DL_URL}"
+msgstr "Загрузка: ${DL_URL}"
+
+#: kernel_upgrade:2116
+#, sh-format
+msgid "Download servers (in this order): ${servers}"
+msgstr "Серверы загрузки (в этом порядке): ${servers}"
+
+#: kernel_upgrade:2118
+#, sh-format
+msgid "Build directory: ${WORK} (make -j${CPUCORES} bindeb-pkg)"
+msgstr "Папка сборки: ${WORK} (make -j${CPUCORES} bindeb-pkg)"
+
+#: kernel_upgrade:2120
+msgid "Then safety reboot:"
+msgstr "Затем защитная перезагрузка:"
+
+#: kernel_upgrade:2124
+msgid "Dry run finished - nothing was changed."
+msgstr "Пробный запуск завершён - ничего не изменено."
+
+#: kernel_upgrade:2129
+msgid "There is probably not enough free disk space for this kernel upgrade."
+msgstr "Вероятно, свободного места на диске для этого обновления ядра недостаточно."
+
+#: kernel_upgrade:2130
+msgid "Tip: choose a build folder on a larger drive with --build-dir (or in the GUI)."
+msgstr "Совет: выберите папку сборки на диске побольше с помощью --build-dir (или в интерфейсе)."
+
+#: kernel_upgrade:2131
+msgid "Continue anyway?"
+msgstr "Всё равно продолжить?"
+
+#: kernel_upgrade:2142
+#, sh-format
+msgid "${WORK} is a file and cannot be used as build folder. Please choose another build folder (--build-dir)."
+msgstr "${WORK} - это файл, он не может быть папкой сборки. Выберите другую папку (--build-dir)."
+
+#: kernel_upgrade:2145
+#, sh-format
+msgid "${WORK} already exists and does not belong to kernel_upgrade. Please choose another build folder (--build-dir)."
+msgstr "${WORK} уже существует и не принадлежит kernel_upgrade. Выберите другую папку сборки (--build-dir)."
+
+#: kernel_upgrade:2147
+#, sh-format
+msgid "Cannot create build folder ${WORK}."
+msgstr "Не удаётся создать папку сборки ${WORK}."
+
+#: kernel_upgrade:2152
+#, sh-format
+msgid "Found finished kernel packages for ${EXPECT_REL}."
+msgstr "Найдены готовые пакеты ядра для ${EXPECT_REL}."
+
+#: kernel_upgrade:2153
+msgid "Skip build and only install & sign?"
+msgstr "Пропустить сборку и только установить и подписать?"
+
+#: kernel_upgrade:2157
+#, sh-format
+msgid "--install-only: no finished packages for ${EXPECT_REL} found in ${WORK}."
+msgstr "--install-only: в ${WORK} нет готовых пакетов для ${EXPECT_REL}."
+
+#: kernel_upgrade:2169
+#, sh-format
+msgid "${TARBALL} is already present and verified."
+msgstr "${TARBALL} уже есть и проверен."
+
+#: kernel_upgrade:2183
+#, sh-format
+msgid "Mirror ${host} not usable - trying the next one."
+msgstr "Зеркало ${host} непригодно - пробуем следующее."
+
+#: kernel_upgrade:2186
+#, sh-format
+msgid "Downloading from: ${url}/"
+msgstr "Загрузка с: ${url}/"
+
+#: kernel_upgrade:2188
+#, sh-format
+msgid "Download from ${base} failed."
+msgstr "Ошибка загрузки с ${base}."
+
+#: kernel_upgrade:2190
+msgid "Kernel sources could not be downloaded from any server."
+msgstr "Не удалось загрузить исходники ядра ни с одного сервера."
+
+#: kernel_upgrade:2196
+#, sh-format
+msgid "Checksum mismatch for ${TARBALL}! File deleted - please run again."
+msgstr "Контрольная сумма ${TARBALL} не совпадает! Файл удалён - запустите снова."
+
+#: kernel_upgrade:2198
+msgid "SHA256 checksum verified."
+msgstr "Контрольная сумма SHA256 проверена."
+
+#: kernel_upgrade:2200
+#, sh-format
+msgid "No checksum found for ${TARBALL} - skipping verification."
+msgstr "Контрольная сумма для ${TARBALL} не найдена - проверка пропущена."
+
+#: kernel_upgrade:2232
+#, sh-format
+msgid "Package ${p} is not available in the repositories - skipped."
+msgstr "Пакет ${p} отсутствует в репозиториях - пропущен."
+
+#: kernel_upgrade:2241
+#, sh-format
+msgid "Error: required tool missing: ${t}"
+msgstr "Ошибка: нет нужной утилиты: ${t}"
+
+#: kernel_upgrade:2280
+#, sh-format
+msgid "Using custom fragment: ${USER_FRAGMENT}"
+msgstr "Используется собственный фрагмент: ${USER_FRAGMENT}"
+
+#: kernel_upgrade:2296
+#, sh-format
+msgid "Compile kernel ${KREL} (-j${CPUCORES})"
+msgstr "Собрать ядро ${KREL} (-j${CPUCORES})"
+
+#: kernel_upgrade:2299
+#, sh-format
+msgid "Build failed. Full log: ${WORK}/build.log"
+msgstr "Сборка не удалась. Полный журнал: ${WORK}/build.log"
+
+#: kernel_upgrade:2310
+#, sh-format
+msgid "No kernel package for ${KREL} found in ${WORK}."
+msgstr "В ${WORK} нет пакета ядра для ${KREL}."
+
+#: kernel_upgrade:2313
+msgid "Install kernel"
+msgstr "Установить ядро"
+
+#: kernel_upgrade:2321
+msgid "Not a UEFI system - skipping signing."
+msgstr "Система не UEFI - подпись пропущена."
+
+#: kernel_upgrade:2330
+msgid "Sign kernel"
+msgstr "Подписать ядро"
+
+#: kernel_upgrade:2334
+msgid "Skipped."
+msgstr "Пропущено."
+
+#: kernel_upgrade:2338
+msgid "Clean up"
+msgstr "Уборка"
+
+#: kernel_upgrade:2344
+#, sh-format
+msgid "Source tree removed. Packages are in ${WORK}."
+msgstr "Дерево исходников удалено. Пакеты находятся в ${WORK}."
+
+#: kernel_upgrade:2349
+msgid "Kernel upgrade completed successfully!"
+msgstr "Обновление ядра успешно завершено!"
+
+#: kernel_upgrade:2350
+#, sh-format
+msgid "Installed: ${KREL}"
+msgstr "Установлено: ${KREL}"
+
+#: kernel_upgrade:2352
+#, sh-format
+msgid "Build time: ${mins} min ${secs} s"
+msgstr "Время сборки: ${mins} мин ${secs} с"
+
+#: kernel_upgrade:2355
+msgid "IMPORTANT: on the next reboot select 'Enroll MOK' in the blue MOK manager and enter the one-time password!"
+msgstr "ВАЖНО: при следующей перезагрузке выберите 'Enroll MOK' в синем менеджере MOK и введите одноразовый пароль!"
+
+#: kernel_upgrade:2358
+msgid "Reboot the system to use the new kernel."
+msgstr "Перезагрузите систему, чтобы использовать новое ядро."
+
+#: kernel_upgrade_gui:82
+msgid "Automatic"
+msgstr "Автоматически"
+
+#: kernel_upgrade_gui:410
+msgid "All options"
+msgstr "Все параметры"
+
+#: kernel_upgrade_gui:411
+msgid "New in this kernel version"
+msgstr "Новые в этой версии ядра"
+
+#: kernel_upgrade_gui:412
+msgid "Set by olddefconfig"
+msgstr "Установлены olddefconfig"
+
+#: kernel_upgrade_gui:413
+msgid "In my config fragment"
+msgstr "В моём фрагменте конфигурации"
+
+#: kernel_upgrade_gui:414
+msgid "Unsaved changes"
+msgstr "Несохранённые изменения"
+
+#: kernel_upgrade_gui:415
+msgid "Without effect"
+msgstr "Без эффекта"
+
+#: kernel_upgrade_gui:418
+msgid "On (y)"
+msgstr "Вкл. (y)"
+
+#: kernel_upgrade_gui:418 kernel_upgrade_gui:419
+msgid "Off (n)"
+msgstr "Выкл. (n)"
+
+#: kernel_upgrade_gui:419
+msgid "Built in (y)"
+msgstr "Встроено (y)"
+
+#: kernel_upgrade_gui:419
+msgid "Module (m)"
+msgstr "Модуль (m)"
+
+#: kernel_upgrade_gui:486 kernel_upgrade_gui:509
+msgid "Prepare"
+msgstr "Подготовить"
+
+#: kernel_upgrade_gui:487
+msgid "Download the kernel sources and build the base configuration for the selected version"
+msgstr "Загрузить исходники ядра и создать базовую конфигурацию для выбранной версии"
+
+#: kernel_upgrade_gui:489
+msgid "Check"
+msgstr "Проверить"
+
+#: kernel_upgrade_gui:490
+msgid "Test with make olddefconfig which fragment entries take effect"
+msgstr "Проверить с помощью make olddefconfig, какие записи фрагмента действуют"
+
+#: kernel_upgrade_gui:492
+msgid "Discard"
+msgstr "Отменить"
+
+#: kernel_upgrade_gui:494
+msgid "Save"
+msgstr "Сохранить"
+
+#: kernel_upgrade_gui:505
+msgid "Kernel configuration"
+msgstr "Конфигурация ядра"
+
+#: kernel_upgrade_gui:506
+msgid "Change the options of the self-built kernel. The editor starts from the configuration of the distribution kernel, completed by make olddefconfig for the new kernel version. Your changes are saved to the config fragment that every build merges in."
+msgstr "Изменяйте параметры собственного ядра. Редактор начинает с конфигурации ядра дистрибутива, дополненной make olddefconfig для новой версии. Изменения сохраняются во фрагменте конфигурации, который подключается при каждой сборке."
+
+#: kernel_upgrade_gui:532
+msgid "Search name or description …"
+msgstr "Поиск по имени или описанию …"
+
+#: kernel_upgrade_gui:573
+msgid "Back to the base value (removes the entry from the fragment)"
+msgstr "Вернуть базовое значение (удаляет запись из фрагмента)"
+
+#: kernel_upgrade_gui:580
+msgid "Help"
+msgstr "Справка"
+
+#: kernel_upgrade_gui:610
+#, python-brace-format
+msgid "choice: {title}"
+msgstr "выбор: {title}"
+
+#: kernel_upgrade_gui:612
+#, python-brace-format
+msgid "not offered by kernel {version}"
+msgstr "не предлагается ядром {version}"
+
+#: kernel_upgrade_gui:616
+#, python-brace-format
+msgid "distribution: {value}"
+msgstr "дистрибутив: {value}"
+
+#: kernel_upgrade_gui:618
+#, python-brace-format
+msgid "base: {value}"
+msgstr "база: {value}"
+
+#: kernel_upgrade_gui:626
+msgid "new"
+msgstr "новый"
+
+#: kernel_upgrade_gui:627
+msgid "olddefconfig"
+msgstr "olddefconfig"
+
+#: kernel_upgrade_gui:628
+msgid "fragment"
+msgstr "фрагмент"
+
+#: kernel_upgrade_gui:629
+msgid "unsaved"
+msgstr "не сохранено"
+
+#: kernel_upgrade_gui:630
+msgid "no effect"
+msgstr "без эффекта"
+
+#: kernel_upgrade_gui:637
+#, python-brace-format
+msgid "Wanted {wanted}, but the kernel sets {actual}: a dependency is missing or the option does not exist any more."
+msgstr "Требуется {wanted}, но ядро устанавливает {actual}: не хватает зависимости или параметр больше не существует."
+
+#: kernel_upgrade_gui:656
+msgid "No help text available."
+msgstr "Справка отсутствует."
+
+#: kernel_upgrade_gui:683
+#, python-brace-format
+msgid "“{text}” is not a valid value for {symbol}."
+msgstr "«{text}» - недопустимое значение для {symbol}."
+
+#: kernel_upgrade_gui:825
+#, python-brace-format
+msgid "The configuration data could not be read: {reason}"
+msgstr "Не удалось прочитать данные конфигурации: {reason}"
+
+#: kernel_upgrade_gui:843
+msgid "All menus"
+msgstr "Все меню"
+
+#: kernel_upgrade_gui:868
+#, python-brace-format
+msgid "Kernel {version} does not offer this option: one of its dependencies is switched off, or the option no longer exists. The entry stays in the fragment until you remove it with the reset button."
+msgstr "Ядро {version} не предлагает этот параметр: одна из его зависимостей отключена или параметр больше не существует. Запись остаётся во фрагменте, пока вы не удалите её кнопкой сброса."
+
+#: kernel_upgrade_gui:872
+msgid "Fragment entries without a matching option"
+msgstr "Записи фрагмента без соответствующего параметра"
+
+#: kernel_upgrade_gui:883
+#, python-brace-format
+msgid "{shown} shown · {total} options · {new} new in {version} · {changed} set by olddefconfig · {fragment} in the fragment"
+msgstr "Показано: {shown} · параметров: {total} · новых в {version}: {new} · установлено olddefconfig: {changed} · во фрагменте: {fragment}"
+
+#: kernel_upgrade_gui:898
+#, python-brace-format
+msgid "Kernel {version} · {count} unsaved changes"
+msgstr "Ядро {version} · несохранённых изменений: {count}"
+
+#: kernel_upgrade_gui:899
+#, python-brace-format
+msgid "Kernel {version}"
+msgstr "Ядро {version}"
+
+#: kernel_upgrade_gui:901
+#, python-brace-format
+msgid "Kernel {version} · not prepared yet"
+msgstr "Ядро {version} · ещё не подготовлено"
+
+#: kernel_upgrade_gui:907
+msgid "Choose a kernel version on the Upgrade page first."
+msgstr "Сначала выберите версию ядра на странице «Обновление»."
+
+#: kernel_upgrade_gui:911
+#, python-brace-format
+msgid "Preparing kernel configuration {version}"
+msgstr "Подготовка конфигурации ядра {version}"
+
+#: kernel_upgrade_gui:920
+msgid "Checking the config fragment"
+msgstr "Проверка фрагмента конфигурации"
+
+#: kernel_upgrade_gui:930
+#, python-brace-format
+msgid "The config fragment could not be saved: {reason}"
+msgstr "Не удалось сохранить фрагмент конфигурации: {reason}"
+
+#: kernel_upgrade_gui:942
+#, python-brace-format
+msgid "{count} changes saved to {path}"
+msgstr "Изменений сохранено в {path}: {count}"
+
+#: kernel_upgrade_gui:964
+#, python-brace-format
+msgid "{count} fragment entries have no effect – see the filter “Without effect”."
+msgstr "Записей фрагмента без эффекта: {count} – см. фильтр «Без эффекта»."
+
+#: kernel_upgrade_gui:968
+msgid "All entries of the config fragment take effect."
+msgstr "Все записи фрагмента конфигурации действуют."
+
+#: kernel_upgrade_gui:1004
+msgid "Refresh"
+msgstr "Обновить"
+
+#: kernel_upgrade_gui:1010
+msgid "Menu"
+msgstr "Меню"
+
+#: kernel_upgrade_gui:1029
+msgid "Configuration"
+msgstr "Конфигурация"
+
+#: kernel_upgrade_gui:1032
+msgid "Log"
+msgstr "Журнал"
+
+#: kernel_upgrade_gui:1048
+msgid "Install script && GUI system-wide"
+msgstr "Установить скрипт && интерфейс в систему"
+
+#: kernel_upgrade_gui:1049
+msgid "Check for updates"
+msgstr "Проверить обновления"
+
+#: kernel_upgrade_gui:1050 kernel_upgrade_gui:1063
+msgid "Remove autosign hook"
+msgstr "Удалить хук автоподписи"
+
+#: kernel_upgrade_gui:1053
+msgid "Open project page"
+msgstr "Открыть страницу проекта"
+
+#: kernel_upgrade_gui:1054
+msgid "About Kernel Upgrade"
+msgstr "О программе Kernel Upgrade"
+
+#: kernel_upgrade_gui:1060
+msgid "System-wide installation"
+msgstr "Установка в систему"
+
+#: kernel_upgrade_gui:1082
+msgid "Compile, install and Secure Boot sign mainline Linux kernels."
+msgstr "Сборка, установка и подпись для Secure Boot ядер Linux mainline."
+
+#: kernel_upgrade_gui:1095
+msgid "Running kernel"
+msgstr "Работающее ядро"
+
+#: kernel_upgrade_gui:1114
+msgid "Target version"
+msgstr "Целевая версия"
+
+#: kernel_upgrade_gui:1115
+msgid "Kernel version"
+msgstr "Версия ядра"
+
+#: kernel_upgrade_gui:1116
+msgid "Loading versions from kernel.org …"
+msgstr "Загрузка версий с kernel.org …"
+
+#: kernel_upgrade_gui:1118
+msgid "Custom version, e.g. 6.12.1"
+msgstr "Своя версия, например 6.12.1"
+
+#: kernel_upgrade_gui:1124
+msgid "Options"
+msgstr "Параметры"
+
+#: kernel_upgrade_gui:1126
+msgid "Safety reboot with cleanup"
+msgstr "Защитная перезагрузка с очисткой"
+
+#: kernel_upgrade_gui:1127
+msgid "Reboots once into the distribution kernel, removes all old custom kernels and continues the build automatically."
+msgstr "Один раз загружает ядро дистрибутива, удаляет все старые собственные ядра и автоматически продолжает сборку."
+
+#: kernel_upgrade_gui:1130
+msgid "Remove old custom kernels"
+msgstr "Удалить старые собственные ядра"
+
+#: kernel_upgrade_gui:1131
+msgid "Deletes earlier self-built kernels including modules, headers and build leftovers."
+msgstr "Удаляет ранее собранные ядра вместе с модулями, заголовками и остатками сборки."
+
+#: kernel_upgrade_gui:1133
+msgid "Also remove orphaned kernel packages"
+msgstr "Удалять также осиротевшие пакеты ядра"
+
+#: kernel_upgrade_gui:1134 kernel_upgrade_gui:1374
+msgid "With every cleanup: headers, tools and config remnants of distribution kernels that are no longer installed."
+msgstr "При каждой очистке: заголовки, утилиты и остатки конфигурации ядер дистрибутива, которые больше не установлены."
+
+#: kernel_upgrade_gui:1136 kernel_upgrade_gui:1190
+msgid "Install autosign hook"
+msgstr "Установить хук автоподписи"
+
+#: kernel_upgrade_gui:1137
+msgid "Automatically signs every newly installed kernel from now on."
+msgstr "Отныне автоматически подписывает каждое новое установленное ядро."
+
+#: kernel_upgrade_gui:1140
+msgid "Install debug package"
+msgstr "Установить отладочный пакет"
+
+#: kernel_upgrade_gui:1141
+msgid "Several GB - only needed for kernel debugging."
+msgstr "Несколько ГБ - нужен только для отладки ядра."
+
+#: kernel_upgrade_gui:1143
+msgid "Keep source tree"
+msgstr "Сохранить дерево исходников"
+
+#: kernel_upgrade_gui:1144
+msgid "Otherwise it is deleted after a successful build (saves up to 40 GB)."
+msgstr "Иначе оно удаляется после успешной сборки (экономит до 40 ГБ)."
+
+#: kernel_upgrade_gui:1146
+msgid "Parallel build jobs"
+msgstr "Параллельные задания сборки"
+
+#: kernel_upgrade_gui:1148
+msgid "Build folder"
+msgstr "Папка сборки"
+
+#: kernel_upgrade_gui:1151
+msgid "Use the default folder"
+msgstr "Использовать папку по умолчанию"
+
+#: kernel_upgrade_gui:1154
+msgid "Change …"
+msgstr "Изменить …"
+
+#: kernel_upgrade_gui:1160
+msgid "Download server"
+msgstr "Сервер загрузки"
+
+#: kernel_upgrade_gui:1161
+msgid "For the kernel sources. “Automatic” uses a mirror in China on Chinese systems; the checksum always comes from kernel.org."
+msgstr "Для исходников ядра. «Автоматически» в китайских системах использует зеркало в Китае; контрольная сумма всегда берётся с kernel.org."
+
+#: kernel_upgrade_gui:1174
+msgid "Disk space needed (estimate)"
+msgstr "Необходимое место на диске (оценка)"
+
+#: kernel_upgrade_gui:1175
+msgid "For download, build and installation. Areas on the same drive are added up."
+msgstr "Для загрузки, сборки и установки. Области на одном диске суммируются."
+
+#: kernel_upgrade_gui:1185
+msgid "MOK key"
+msgstr "Ключ MOK"
+
+#: kernel_upgrade_gui:1186
+msgid "Autosign hook"
+msgstr "Хук автоподписи"
+
+#: kernel_upgrade_gui:1218
+msgid "Installed kernels"
+msgstr "Установленные ядра"
+
+#: kernel_upgrade_gui:1219
+msgid "Distribution kernels are never modified by this app."
+msgstr "Это приложение никогда не изменяет ядра дистрибутива."
+
+#: kernel_upgrade_gui:1220
+msgid "Clean up everything"
+msgstr "Очистить всё"
+
+#: kernel_upgrade_gui:1221
+msgid "Removes all custom kernels except the running one and all leftovers"
+msgstr "Удаляет все собственные ядра, кроме работающего, и все остатки"
+
+#: kernel_upgrade_gui:1227
+msgid "Leftovers without a kernel"
+msgstr "Остатки без ядра"
+
+#: kernel_upgrade_gui:1228
+msgid "Orphaned module, header or debug directories of earlier builds."
+msgstr "Осиротевшие папки модулей, заголовков или отладки от прежних сборок."
+
+#: kernel_upgrade_gui:1242 kernel_upgrade_gui:1661
+msgid "Host kernel (container)"
+msgstr "Ядро хоста (контейнер)"
+
+#: kernel_upgrade_gui:1244 kernel_upgrade_gui:1662
+msgid "Not installed in /boot"
+msgstr "Не установлено в /boot"
+
+#: kernel_upgrade_gui:1246 kernel_upgrade_gui:1660
+msgid "Custom build"
+msgstr "Собственная сборка"
+
+#: kernel_upgrade_gui:1246
+msgid "Distribution"
+msgstr "Дистрибутив"
+
+#: kernel_upgrade_gui:1247
+msgid " · running"
+msgstr " · работает"
+
+#: kernel_upgrade_gui:1250
+msgid "Sign with MOK"
+msgstr "Подписать ключом MOK"
+
+#: kernel_upgrade_gui:1252
+#, python-brace-format
+msgid "Signing {v}"
+msgstr "Подпись {v}"
+
+#: kernel_upgrade_gui:1255 kernel_upgrade_gui:1267 kernel_upgrade_gui:1760
+msgid "Remove"
+msgstr "Удалить"
+
+#: kernel_upgrade_gui:1265
+msgid "No kernel image present any more"
+msgstr "Образа ядра больше нет"
+
+#: kernel_upgrade_gui:1269
+#, python-brace-format
+msgid "Removing leftovers of {v}"
+msgstr "Удаление остатков {v}"
+
+#: kernel_upgrade_gui:1287
+msgid "Ready"
+msgstr "Готово"
+
+#: kernel_upgrade_gui:1293 kernel_upgrade_gui:1696
+msgid "Cancel"
+msgstr "Отмена"
+
+#: kernel_upgrade_gui:1305
+msgid "Send"
+msgstr "Отправить"
+
+#: kernel_upgrade_gui:1322
+msgid "Send input to the script …"
+msgstr "Отправить ввод скрипту …"
+
+#: kernel_upgrade_gui:1325
+msgid "Enter password and press Enter"
+msgstr "Введите пароль и нажмите Enter"
+
+#: kernel_upgrade_gui:1343
+#, python-brace-format
+msgid "no output (code {returncode})"
+msgstr "нет вывода (код {returncode})"
+
+#: kernel_upgrade_gui:1349
+msgid "Enabled"
+msgstr "Включён"
+
+#: kernel_upgrade_gui:1350
+msgid "Disabled"
+msgstr "Отключён"
+
+#: kernel_upgrade_gui:1351
+msgid "No UEFI"
+msgstr "Нет UEFI"
+
+#: kernel_upgrade_gui:1352
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: kernel_upgrade_gui:1354
+msgid "Enrolled"
+msgstr "Зарегистрирован"
+
+#: kernel_upgrade_gui:1355
+msgid "Enrollment pending"
+msgstr "Ожидает регистрации"
+
+#: kernel_upgrade_gui:1356
+msgid "Present, not enrolled"
+msgstr "Есть, не зарегистрирован"
+
+#: kernel_upgrade_gui:1357
+msgid "Missing"
+msgstr "Отсутствует"
+
+#: kernel_upgrade_gui:1360
+msgid "Installed"
+msgstr "Установлен"
+
+#: kernel_upgrade_gui:1361
+msgid "Outdated"
+msgstr "Устарел"
+
+#: kernel_upgrade_gui:1362
+msgid "Not installed"
+msgstr "Не установлен"
+
+#: kernel_upgrade_gui:1364
+msgid "Update"
+msgstr "Обновить"
+
+#: kernel_upgrade_gui:1364
+msgid "Install"
+msgstr "Установить"
+
+#: kernel_upgrade_gui:1369
+msgid "From custom build"
+msgstr "Из собственной сборки"
+
+#: kernel_upgrade_gui:1370
+msgid "Will be restored to the distribution version during cleanup."
+msgstr "При очистке будет восстановлена версия из дистрибутива."
+
+#: kernel_upgrade_gui:1375
+#, python-brace-format
+msgid " Currently found: {orphans} packages."
+msgstr " Сейчас найдено пакетов: {orphans}."
+
+#: kernel_upgrade_gui:1376
+msgid " None found at the moment."
+msgstr " Сейчас ничего не найдено."
+
+#: kernel_upgrade_gui:1387
+#, python-brace-format
+msgid "Could not read status: {reason}"
+msgstr "Не удалось прочитать состояние: {reason}"
+
+#: kernel_upgrade_gui:1418
+#, python-brace-format
+msgid "Settings could not be saved: {exc}"
+msgstr "Не удалось сохранить настройки: {exc}"
+
+#: kernel_upgrade_gui:1453
+msgid "Choose build folder"
+msgstr "Выбрать папку сборки"
+
+#: kernel_upgrade_gui:1473
+msgid "The folder is not empty - the build uses the subfolder “kernel_upgrade_build”."
+msgstr "Папка не пуста - сборка использует подпапку «kernel_upgrade_build»."
+
+#: kernel_upgrade_gui:1498
+#, python-brace-format
+msgid "~{need} needed · {free} free"
+msgstr "~{need} нужно · {free} свободно"
+
+#: kernel_upgrade_gui:1500
+#, python-brace-format
+msgid "{path} – not enough space"
+msgstr "{path} – недостаточно места"
+
+#: kernel_upgrade_gui:1504
+msgid "On the next reboot choose “Enroll MOK” in the blue MOK manager and enter the one-time password."
+msgstr "При следующей перезагрузке выберите «Enroll MOK» в синем менеджере MOK и введите одноразовый пароль."
+
+#: kernel_upgrade_gui:1508
+msgid "An aborted reboot sequence is still armed (autostart entry and one-time GRUB boot)."
+msgstr "Прерванная перезагрузка всё ещё активна (запись автозапуска и одноразовая загрузка GRUB)."
+
+#: kernel_upgrade_gui:1509
+msgid "Clean up now"
+msgstr "Очистить сейчас"
+
+#: kernel_upgrade_gui:1514
+#, python-brace-format
+msgid "Kernel Upgrade {latest} is available (installed: {current})."
+msgstr "Доступен Kernel Upgrade {latest} (установлен: {current})."
+
+#: kernel_upgrade_gui:1515
+msgid "Update now"
+msgstr "Обновить сейчас"
+
+#: kernel_upgrade_gui:1552
+#, python-brace-format
+msgid "Update {short_version}"
+msgstr "Обновить до {short_version}"
+
+#: kernel_upgrade_gui:1553
+msgid "Update script and GUI to the latest version"
+msgstr "Обновить скрипт и интерфейс до последней версии"
+
+#: kernel_upgrade_gui:1560
+msgid "Git checkout: please update with “git pull”."
+msgstr "Копия git: обновляйте командой «git pull»."
+
+#: kernel_upgrade_gui:1562
+msgid "No write permission for the installed script."
+msgstr "Нет прав на запись в установленный скрипт."
+
+#: kernel_upgrade_gui:1564
+msgid "Update server not reachable."
+msgstr "Сервер обновлений недоступен."
+
+#: kernel_upgrade_gui:1566
+#, python-brace-format
+msgid "Kernel Upgrade is up to date ({short_version})."
+msgstr "Kernel Upgrade актуален ({short_version})."
+
+#: kernel_upgrade_gui:1570
+msgid "Updating Kernel Upgrade"
+msgstr "Обновление Kernel Upgrade"
+
+#: kernel_upgrade_gui:1578
+msgid "Kernel Upgrade has been updated"
+msgstr "Kernel Upgrade обновлён"
+
+#: kernel_upgrade_gui:1579
+msgid "The new version of the interface is installed. Restart now to use it?"
+msgstr "Новая версия интерфейса установлена. Перезапустить сейчас, чтобы использовать её?"
+
+#: kernel_upgrade_gui:1580
+msgid "Restart"
+msgstr "Перезапустить"
+
+#: kernel_upgrade_gui:1584
+msgid "A task is still running."
+msgstr "Задача ещё выполняется."
+
+#: kernel_upgrade_gui:1603
+msgid "Waiting for network connection …"
+msgstr "Ожидание сетевого подключения …"
+
+#: kernel_upgrade_gui:1621
+msgid "Latest stable version (automatic)"
+msgstr "Последняя стабильная версия (автоматически)"
+
+#: kernel_upgrade_gui:1623
+msgid "kernel.org not reachable"
+msgstr "kernel.org недоступен"
+
+#: kernel_upgrade_gui:1624
+msgid "Custom version …"
+msgstr "Своя версия …"
+
+#: kernel_upgrade_gui:1663
+msgid "Distribution kernel"
+msgstr "Ядро дистрибутива"
+
+#: kernel_upgrade_gui:1669
+msgid "Up to date"
+msgstr "Актуально"
+
+#: kernel_upgrade_gui:1670
+#, python-brace-format
+msgid "The latest stable version {latest} is already installed."
+msgstr "Последняя стабильная версия {latest} уже установлена."
+
+#: kernel_upgrade_gui:1672
+msgid "Update available"
+msgstr "Доступно обновление"
+
+#: kernel_upgrade_gui:1673
+#, python-brace-format
+msgid "Latest stable version on kernel.org: {latest}"
+msgstr "Последняя стабильная версия на kernel.org: {latest}"
+
+#: kernel_upgrade_gui:1680
+msgid "Choose a version"
+msgstr "Выберите версию"
+
+#: kernel_upgrade_gui:1682
+#, python-brace-format
+msgid "Rebuild {version}"
+msgstr "Пересобрать {version}"
+
+#: kernel_upgrade_gui:1684
+msgid "Build & install"
+msgstr "Собрать и установить"
+
+#: kernel_upgrade_gui:1686
+#, python-brace-format
+msgid "Build & install {version}"
+msgstr "Собрать и установить {version}"
+
+#: kernel_upgrade_gui:1715
+#, python-brace-format
+msgid "Building kernel {version}"
+msgstr "Сборка ядра {version}"
+
+#: kernel_upgrade_gui:1722
+msgid "Probably not enough disk space"
+msgstr "Вероятно, недостаточно места на диске"
+
+#: kernel_upgrade_gui:1723
+#, python-brace-format
+msgid ""
+"According to the estimate there is not enough space for: {areas}.\n"
+"\n"
+"Use “Build folder” to choose a folder on a larger drive."
+msgstr ""
+"По оценке места недостаточно для: {areas}.\n"
+"\n"
+"Выберите в «Папке сборки» папку на диске побольше."
+
+#: kernel_upgrade_gui:1724
+msgid "Build anyway"
+msgstr "Всё равно собрать"
+
+#: kernel_upgrade_gui:1733
+msgid "The computer is going to reboot"
+msgstr "Компьютер будет перезагружен"
+
+#: kernel_upgrade_gui:1734
+#, python-brace-format
+msgid ""
+"All downloads are done first. After a 10 second countdown the system then reboots once into the distribution kernel {stock}. After login this app opens again, removes the old custom kernels and continues the build – even if the network is not up yet.\n"
+"\n"
+"Please save all open documents first."
+msgstr ""
+"Сначала выполняются все загрузки. После 10-секундного отсчёта система один раз загрузится с ядром дистрибутива {stock}. После входа это приложение снова откроется, удалит старые собственные ядра и продолжит сборку – даже если сеть ещё недоступна.\n"
+"\n"
+"Сначала сохраните все открытые документы."
+
+#: kernel_upgrade_gui:1735
+msgid "Reboot & build"
+msgstr "Перезагрузить и собрать"
+
+#: kernel_upgrade_gui:1746
+msgid "Clean up everything?"
+msgstr "Очистить всё?"
+
+#: kernel_upgrade_gui:1747
+msgid "Removes all custom kernels except the running one, orphaned modules/headers, old build leftovers and reverts an aborted reboot sequence. Distribution kernels stay untouched."
+msgstr "Удаляет все собственные ядра, кроме работающего, осиротевшие модули/заголовки и старые остатки сборки, а также отменяет прерванную перезагрузку. Ядра дистрибутива не затрагиваются."
+
+#: kernel_upgrade_gui:1749
+msgid ""
+"\n"
+"\n"
+"Orphaned packages of old distribution kernels are removed as well (option “Also remove orphaned kernel packages”)."
+msgstr ""
+"\n"
+"\n"
+"Также удаляются осиротевшие пакеты старых ядер дистрибутива (параметр «Удалять также осиротевшие пакеты ядра»)."
+
+#: kernel_upgrade_gui:1751
+msgctxt "button"
+msgid "Clean up"
+msgstr "Очистить"
+
+#: kernel_upgrade_gui:1752
+msgid "Cleanup"
+msgstr "Очистка"
+
+#: kernel_upgrade_gui:1758
+#, python-brace-format
+msgid "Remove kernel {version}?"
+msgstr "Удалить ядро {version}?"
+
+#: kernel_upgrade_gui:1759
+msgid "Kernel image, modules, headers and debug symbols of this version will be deleted."
+msgstr "Образ ядра, модули, заголовки и отладочные символы этой версии будут удалены."
+
+#: kernel_upgrade_gui:1761
+#, python-brace-format
+msgid "Removing {version}"
+msgstr "Удаление {version}"
+
+#: kernel_upgrade_gui:1765
+msgid "Resuming after reboot"
+msgstr "Продолжение после перезагрузки"
+
+#: kernel_upgrade_gui:1774
+msgid "A task is already running."
+msgstr "Задача уже выполняется."
+
+#: kernel_upgrade_gui:1827
+#, python-brace-format
+msgid "Step {num}/{total} · {title}"
+msgstr "Шаг {num}/{total} · {title}"
+
+#: kernel_upgrade_gui:1831
+msgid "Reboot imminent …"
+msgstr "Скоро перезагрузка …"
+
+#: kernel_upgrade_gui:1844
+#, python-brace-format
+msgid "{task_title}: finished"
+msgstr "{task_title}: завершено"
+
+#: kernel_upgrade_gui:1846
+#, python-brace-format
+msgid "{task_title}: failed or cancelled (code {code})"
+msgstr "{task_title}: ошибка или отмена (код {code})"
+
+#: kernel_upgrade_gui:1861
+msgid "A task is still running"
+msgstr "Задача ещё выполняется"
+
+#: kernel_upgrade_gui:1862
+msgid "Closing will cancel the running task."
+msgstr "Закрытие отменит выполняемую задачу."
+
+#: kernel_upgrade_gui:1863
+msgid "Cancel task & close"
+msgstr "Отменить задачу и закрыть"
+
+#: kernel_upgrade_gui:1894
+msgid "kernel_upgrade not found"
+msgstr "kernel_upgrade не найден"
+
+#: kernel_upgrade_gui:1895
+msgid "The script must be in the same folder as the GUI or in your PATH."
+msgstr "Скрипт должен находиться в той же папке, что и интерфейс, или в PATH."

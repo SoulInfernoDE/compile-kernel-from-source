@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.7.0-stable"
+SCRIPT_VERSION="v4.8.0-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -125,6 +125,12 @@ Manage:
   --version                Show script version.
   -h, --help               Show this help.
 
+Kernel configuration:
+  --edit-config            Edit the kernel options in the terminal (make menuconfig);
+                           changes are saved to the config fragment.
+  --check-config           Show which entries of the config fragment take effect.
+  --prepare-config         Only prepare sources and data for the config editor (GUI).
+
 Settings (also saved by the GUI): ~/.config/kernel_upgrade/kernel_upgrade.conf
 Command line options take precedence.')"
 }
@@ -196,6 +202,9 @@ while [[ $# -gt 0 ]]; do
     --status-json) MODE="status"; shift ;;
     --list) MODE="list"; shift ;;
     --cleanup) MODE="cleanup"; shift ;;
+    --prepare-config) MODE="prepareconfig"; shift ;;
+    --check-config) MODE="checkconfig"; shift ;;
+    --edit-config) MODE="editconfig"; shift ;;
     --update) MODE="update"; shift ;;
     --update-check) MODE="updatecheck"; shift ;;
     --autostart-resume) MODE="autostart"; shift ;;
@@ -258,6 +267,8 @@ if [ -n "$BUILD_BASE" ]; then
 else
     WORK="$DEFAULT_WORK"
 fi
+CONFIG_EDITOR_DIR="$WORK/config-editor"
+CONFIG_SRC=""
 LOCALVER="${KU_LOCALVERSION:--waydroid}"
 USER_MOK_DIR="$HOME/.mok_keys"
 SYS_MOK_DIR="/var/lib/shim-signed/mok"
@@ -280,7 +291,7 @@ GUI_NAME="kernel_upgrade_gui"
 ICON_NAME="kernel_upgrade"
 ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
 USER_LOCALE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
-CATALOG_LANGS=(de)   # translations shipped in locale/<lang>/LC_MESSAGES/
+CATALOG_LANGS=(de es fr it ja pl pt_BR ru zh_CN)   # translations shipped in locale/<lang>/LC_MESSAGES/
 DESKTOP_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/applications/kernel_upgrade.desktop"
 MOK_PENDING=false
 NET_WAIT="${KU_NET_WAIT:-60}"
@@ -1138,7 +1149,7 @@ _kernel_upgrade_completions() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-h --help --version --kernelversion --jobs --no-reboot --build-dir --mirror --install-only --ignore-space --purge-custom --purge-orphans --no-purge-orphans --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --signonly --installautosign --uninstallautosign --install-system --update --update-check --no-update"
+    opts="-h --help --version --kernelversion --jobs --no-reboot --build-dir --mirror --install-only --ignore-space --purge-custom --purge-orphans --no-purge-orphans --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --prepare-config --check-config --edit-config --signonly --installautosign --uninstallautosign --install-system --update --update-check --no-update"
 
     case "$prev" in
         --kernelversion) COMPREPLY=( $(compgen -W "stable longterm mainline" -- "$cur") ); return 0 ;;
@@ -1515,6 +1526,431 @@ list_kernels() {
 }
 
 # ==============================================================================
+# KERNEL CONFIGURATION (fragment editor)
+# ==============================================================================
+
+# Options merged into the distribution configuration when no custom fragment exists.
+default_fragment() {
+    cat <<EOF
+#
+# Certificates for signature checking
+#
+CONFIG_SYSTEM_TRUSTED_KEYS=""
+CONFIG_SYSTEM_REVOCATION_KEYS=""
+CONFIG_LOCALVERSION="$LOCALVER"
+#
+# Android
+#
+CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ANDROID_BINDERFS=y
+CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder,binderfs"
+CONFIG_ANDROID_BINDER_IPC_SELFTEST=y
+# end of Android
+#
+# Performance monitoring
+#
+CONFIG_PERF_EVENTS_AMD_POWER=m
+#
+# Misc devices
+#
+CONFIG_NTSYNC=y
+EOF
+}
+
+# The fragment in use: the user's file, otherwise the built-in default.
+effective_fragment() { # prints the path
+    if [ -f "$USER_FRAGMENT" ]; then
+        printf '%s' "$USER_FRAGMENT"
+    else
+        mkdir -p "$CONFIG_EDITOR_DIR"
+        default_fragment > "$CONFIG_EDITOR_DIR/default-fragment"
+        printf '%s' "$CONFIG_EDITOR_DIR/default-fragment"
+    fi
+}
+
+# Reads Kconfig files and .config/fragment files (subcommands: meta, check, apply-edit).
+kconfig_py() {
+    python3 -I - "$@" <<'PYEOF'
+import glob, json, os, re, sys
+
+SYM_RE = re.compile(r'^\s*(?:config|menuconfig)\s+(\w+)\s*$')
+TYPE_RE = re.compile(r'^\s*(bool|tristate|string|int|hex)\b\s*(?:"((?:[^"\\]|\\.)*)")?')
+PROMPT_RE = re.compile(r'^\s*prompt\s+"((?:[^"\\]|\\.)*)"')
+HELP_RE = re.compile(r'^\s*(?:help|---help---)\s*$')
+SOURCE_RE = re.compile(r'^\s*(o?r?source)\s+"([^"]+)"')
+CHOICE_RE = re.compile(r'^\s*choice\b')
+ENDCHOICE_RE = re.compile(r'^\s*endchoice\b')
+BLOCK_END_RE = re.compile(r'^\s*(config|menuconfig|choice|endchoice|menu|endmenu|if|endif|comment|source|rsource|osource|orsource|mainmenu)\b')
+VALUE_RE = re.compile(r'^(CONFIG_\w+)=(.*)$')
+UNSET_RE = re.compile(r'^# (CONFIG_\w+) is not set$')
+EDITOR_HEADING = "# Changed with the kernel_upgrade config editor"
+
+
+def indent(line):
+    expanded = line.expandtabs(8)
+    return len(expanded) - len(expanded.lstrip())
+
+
+def read_kconfig(srctree, arch="x86"):
+    """symbol -> {type, prompt, help, choice} for every config entry of the tree."""
+    symbols = {}
+    seen = set()
+    choice_no = [0]
+    choice_prompts = {}
+
+    def parse(path):
+        if path in seen or not os.path.isfile(path):
+            return
+        seen.add(path)
+        lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+        cur = None
+        choice = None
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            m = SOURCE_RE.match(line)
+            if m:
+                rel = m.group(2).replace("$(SRCARCH)", arch).replace("$SRCARCH", arch).replace("$(HEADER_ARCH)", arch)
+                base = os.path.dirname(path) if m.group(1).endswith("rsource") else srctree
+                for target in sorted(glob.glob(os.path.join(base, rel))):
+                    parse(target)
+                cur = None
+                i += 1
+                continue
+            if CHOICE_RE.match(line):
+                choice_no[0] += 1
+                choice = "choice%d" % choice_no[0]
+                cur = None
+                i += 1
+                continue
+            if ENDCHOICE_RE.match(line):
+                choice = None
+                cur = None
+                i += 1
+                continue
+            if cur is None and choice and choice not in choice_prompts:
+                m = PROMPT_RE.match(line)
+                if m:
+                    choice_prompts[choice] = m.group(1).replace('\\"', '"')
+                    i += 1
+                    continue
+            m = SYM_RE.match(line)
+            if m:
+                cur = symbols.setdefault(m.group(1), {"type": None, "prompt": None, "help": None, "choice": None})
+                if choice and not cur["choice"]:
+                    cur["choice"] = choice
+                i += 1
+                continue
+            if cur is not None:
+                m = TYPE_RE.match(line)
+                if m:
+                    cur["type"] = cur["type"] or m.group(1)
+                    if m.group(2) and not cur["prompt"]:
+                        cur["prompt"] = m.group(2).replace('\\"', '"')
+                    i += 1
+                    continue
+                m = PROMPT_RE.match(line)
+                if m:
+                    cur["prompt"] = cur["prompt"] or m.group(1).replace('\\"', '"')
+                    i += 1
+                    continue
+                if HELP_RE.match(line):
+                    base_ind = indent(line)
+                    i += 1
+                    text, help_ind = [], None
+                    while i < len(lines):
+                        current = lines[i]
+                        if not current.strip():
+                            text.append("")
+                            i += 1
+                            continue
+                        ind = indent(current)
+                        if help_ind is None:
+                            if ind <= base_ind:
+                                break
+                            help_ind = ind
+                        if ind < help_ind:
+                            break
+                        text.append(current.expandtabs(8)[help_ind:])
+                        i += 1
+                    cur["help"] = cur["help"] or "\n".join(text).strip()
+                    continue
+                if BLOCK_END_RE.match(line):
+                    cur = None
+            i += 1
+
+    parse(os.path.join(srctree, "Kconfig"))
+    for entry in symbols.values():
+        entry["choice_prompt"] = choice_prompts.get(entry["choice"]) if entry["choice"] else None
+    return symbols
+
+
+def read_config(path):
+    """CONFIG_* values of a .config or fragment file ("n" for "is not set")."""
+    values = {}
+    try:
+        lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        line = line.strip()
+        m = VALUE_RE.match(line)
+        if m:
+            values[m.group(1)] = m.group(2)
+            continue
+        m = UNSET_RE.match(line)
+        if m:
+            values[m.group(1)] = "n"
+    return values
+
+
+def read_menus(path):
+    """Menu tree from the comment blocks of a generated .config, in file order.
+
+    Menus and plain "comment" headings are written the same way; only menus get an
+    "# end of TITLE" line. Headings become "#TITLE" entries in the symbol list."""
+    lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    open_ends = {}
+    for line in lines:
+        if line.startswith("# end of "):
+            title = line[len("# end of "):]
+            open_ends[title] = open_ends.get(title, 0) + 1
+    root = {"title": "", "menus": [], "symbols": []}
+    stack = [root]
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line == "#" and i + 2 < len(lines) and lines[i + 1].startswith("# ") and lines[i + 2] == "#" \
+                and not UNSET_RE.match(lines[i + 1]):
+            title = lines[i + 1][2:]
+            if title.startswith(("Automatically generated", "Linux/")):
+                pass
+            elif open_ends.get(title, 0) > 0:
+                open_ends[title] -= 1
+                node = {"title": title, "menus": [], "symbols": []}
+                stack[-1]["menus"].append(node)
+                stack[-1]["symbols"].append(">" + str(len(stack[-1]["menus"]) - 1))
+                stack.append(node)
+            else:
+                stack[-1]["symbols"].append("#" + title)
+            i += 3
+            continue
+        if line.startswith("# end of "):
+            if len(stack) > 1 and stack[-1]["title"] == line[len("# end of "):]:
+                stack.pop()
+            i += 1
+            continue
+        m = VALUE_RE.match(line) or UNSET_RE.match(line)
+        if m:
+            stack[-1]["symbols"].append(m.group(1))
+        i += 1
+    return root
+
+
+def fragment_entries(path):
+    return read_config(path)
+
+
+def format_value(symbol, value):
+    return "# %s is not set" % symbol if value == "n" else "%s=%s" % (symbol, value)
+
+
+def write_fragment(path, changes, removals=()):
+    """Update a fragment in place: keep comments and order, change, add or remove entries."""
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        lines = []
+    out, done = [], set()
+    for line in lines:
+        stripped = line.strip()
+        m = VALUE_RE.match(stripped) or UNSET_RE.match(stripped)
+        if m:
+            symbol = m.group(1)
+            if symbol in removals:
+                continue
+            if symbol in changes:
+                out.append(format_value(symbol, changes[symbol]))
+                done.add(symbol)
+                continue
+        out.append(line)
+    added = [s for s in changes if s not in done]
+    if added:
+        if EDITOR_HEADING not in out:
+            out += ["#", EDITOR_HEADING, "#"]
+        out += [format_value(s, changes[s]) for s in added]
+    tmp = path + ".tmp"
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out).rstrip("\n") + "\n")
+    os.replace(tmp, path)
+
+
+def cmd_meta(srctree, stock, base, merged, fragment, version, out, target):
+    """base: distribution config after olddefconfig; merged: base + fragment after olddefconfig
+    (what a build uses); fragment: the file in use (maybe the built-in default); target: where
+    the editor saves."""
+    symbols = read_kconfig(srctree)
+    base_values = read_config(base)
+    merged_values = read_config(merged)
+    stock_values = read_config(stock)
+    visible = {}
+    for name in list(merged_values) + list(base_values):
+        entry = symbols.get(name[len("CONFIG_"):])
+        if entry and entry["prompt"] and entry["type"]:
+            visible[name] = entry
+    data = {
+        "version": version,
+        "source": srctree,
+        "fragment_path": target,
+        "fragment": read_config(fragment),
+        "fragment_text": open(fragment, encoding="utf-8").read() if os.path.isfile(fragment) else "",
+        "symbols": visible,
+        "base": base_values,
+        "merged": merged_values,
+        "stock": stock_values,
+        "menus": read_menus(merged),
+    }
+    tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False)
+    os.replace(tmp, out)
+    print(len(visible))
+
+
+def cmd_check(fragment, result):
+    """Fragment entries whose value did not survive olddefconfig: SYMBOL<TAB>wanted<TAB>actual."""
+    wanted = read_config(fragment)
+    actual = read_config(result)
+    for symbol, value in wanted.items():
+        got = actual.get(symbol, "n")
+        if value != got and not (value == "n" and symbol not in actual):
+            print("%s\t%s\t%s" % (symbol, value, got))
+
+
+def cmd_apply_edit(before, after, meta, fragment):
+    """Take over what was changed in an interactive editor (visible options only)."""
+    with open(meta, encoding="utf-8") as fh:
+        visible = json.load(fh)["symbols"]
+    old, new = read_config(before), read_config(after)
+    changes = {}
+    for symbol in visible:
+        if old.get(symbol, "n") != new.get(symbol, "n"):
+            changes[symbol] = new.get(symbol, "n")
+    if changes:
+        write_fragment(fragment, changes)
+    for symbol, value in changes.items():
+        print(format_value(symbol, value))
+
+
+if __name__ == "__main__":
+    command, args = sys.argv[1], sys.argv[2:]
+    {"meta": cmd_meta, "check": cmd_check, "apply-edit": cmd_apply_edit}[command](*args)
+PYEOF
+}
+
+# Installs missing packages (only those available in the repositories).
+ensure_packages() {
+    local p missing=()
+    for p in "$@"; do
+        [[ "$(dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null || true)" == ii* ]] && continue
+        apt-cache show "$p" >/dev/null 2>&1 && missing+=("$p")
+    done
+    [ "${#missing[@]}" -gt 0 ] || return 0
+    info "Installing dependencies..."
+    printf '%b  %s%b\n' "$BWHITE" "${missing[*]}" "$NC"
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}" > /dev/null \
+        || die "Error: dependencies could not be installed."
+}
+
+# Sources of the target version plus the base configuration for the editor:
+# the distribution configuration completed by "make olddefconfig".
+prepare_config_editor() {
+    local stock
+    ensure_packages build-essential bison flex bc python3 libncurses-dev pkg-config
+    stage 2 "Download kernel sources"
+    download_source
+    CONFIG_SRC="$WORK/linux-${KERNEL_VERSION}"
+    if [ ! -f "$CONFIG_SRC/Makefile" ] || [ ! -f "$CONFIG_SRC/Kconfig" ]; then
+        info 'Extracting ${TARBALL}...'
+        tar -xf "$WORK/$TARBALL" -C "$WORK"
+    fi
+    [ -f "$CONFIG_SRC/Kconfig" ] || die 'Source directory ${SRC_DIR} missing after extraction.' SRC_DIR="$CONFIG_SRC"
+
+    stage 3 "Configure kernel"
+    mkdir -p "$CONFIG_EDITOR_DIR"
+    stock=$(base_config_path)
+    if [ -n "$stock" ]; then
+        cp "$stock" "$CONFIG_EDITOR_DIR/stock.config"
+    elif [ -f /proc/config.gz ]; then
+        zcat /proc/config.gz > "$CONFIG_EDITOR_DIR/stock.config"
+    else
+        die "No kernel configuration found to start from."
+    fi
+    say 'Base configuration: ${BASE_CONFIG}' BASE_CONFIG="${stock:-/proc/config.gz}"
+    cp "$CONFIG_EDITOR_DIR/stock.config" "$CONFIG_EDITOR_DIR/base.config"
+    make -s -C "$CONFIG_SRC" KCONFIG_CONFIG="$CONFIG_EDITOR_DIR/base.config" olddefconfig >/dev/null 2>&1 \
+        || die "make olddefconfig failed."
+    update_config_editor_data
+    ok 'Kernel configuration ${KERNEL_VERSION} is ready for editing.'
+}
+
+# Base + fragment as a build would use it, and the data file for the GUI editor.
+update_config_editor_data() {
+    local fragment
+    fragment=$(effective_fragment)
+    cat "$CONFIG_EDITOR_DIR/base.config" "$fragment" > "$CONFIG_EDITOR_DIR/merged.config"
+    make -s -C "$CONFIG_SRC" KCONFIG_CONFIG="$CONFIG_EDITOR_DIR/merged.config" olddefconfig >/dev/null 2>&1 \
+        || die "make olddefconfig failed."
+    kconfig_py meta "$CONFIG_SRC" "$CONFIG_EDITOR_DIR/stock.config" "$CONFIG_EDITOR_DIR/base.config" \
+        "$CONFIG_EDITOR_DIR/merged.config" "$fragment" "$KERNEL_VERSION" "$CONFIG_EDITOR_DIR/meta.json" \
+        "$USER_FRAGMENT" >/dev/null || die "The kernel configuration could not be read."
+    marker "config-ready $CONFIG_EDITOR_DIR/meta.json"
+}
+
+# Which fragment entries survive "make olddefconfig"? Prints the ones that do not.
+check_config_fragment() {
+    local fragment merged="$CONFIG_EDITOR_DIR/merged.config" bad=0 symbol wanted actual total
+    fragment=$(effective_fragment)
+    update_config_editor_data   # refreshes merged.config and the GUI data
+    total=$(grep -cE '^(CONFIG_[A-Za-z0-9_]+=|# CONFIG_[A-Za-z0-9_]+ is not set)' "$fragment" || true)
+    while IFS=$'\t' read -r symbol wanted actual; do
+        [ -n "$symbol" ] || continue
+        bad=$((bad + 1))
+        err '${symbol}: wanted ${wanted}, but the kernel sets ${actual} (missing dependency or option no longer exists)'
+        marker "config-check $symbol $wanted $actual"
+    done < <(kconfig_py check "$fragment" "$merged")
+    if [ "$bad" -eq 0 ]; then
+        ok 'All ${total} entries of the config fragment take effect.'
+    else
+        info '${bad} of ${total} entries of the config fragment do not take effect.'
+    fi
+    marker "config-checked $bad"
+}
+
+# Terminal editor: "make menuconfig" on base + fragment; changed options go into the fragment.
+edit_config_fragment() {
+    local edit="$CONFIG_EDITOR_DIR/edit.config" before="$CONFIG_EDITOR_DIR/edit.before" changes
+    cat "$CONFIG_EDITOR_DIR/base.config" "$(effective_fragment)" > "$edit"
+    make -s -C "$CONFIG_SRC" KCONFIG_CONFIG="$edit" olddefconfig >/dev/null 2>&1 || die "make olddefconfig failed."
+    cp "$edit" "$before"
+    [ -t 0 ] || die "The terminal editor needs an interactive terminal."
+    make -C "$CONFIG_SRC" KCONFIG_CONFIG="$edit" "${KU_CONFIG_UI:-menuconfig}" || die "The configuration editor was closed with an error."
+    if [ ! -f "$USER_FRAGMENT" ]; then
+        mkdir -p "$(dirname "$USER_FRAGMENT")"
+        default_fragment > "$USER_FRAGMENT"
+    fi
+    changes=$(kconfig_py apply-edit "$before" "$edit" "$CONFIG_EDITOR_DIR/meta.json" "$USER_FRAGMENT")
+    if [ -z "$changes" ]; then
+        ok "No options were changed."
+    else
+        say 'Saved to ${USER_FRAGMENT}:'
+        printf '  %s\n' "$changes"
+    fi
+    check_config_fragment
+}
+
+# ==============================================================================
 # LOGIK-PHASE
 # ==============================================================================
 
@@ -1548,7 +1984,7 @@ start_sudo
 
 if [ "$RESUMED_FROM_REBOOT" = true ]; then
     handle_resume
-elif resume_armed; then
+elif [ "$MODE" = build ] && resume_armed; then
     # Ein früherer Lauf wurde vor dem Neustart abgebrochen: Autostart-Eintrag und
     # der einmalige GRUB-Booteintrag würden sonst beim nächsten Start zuschlagen.
     info "Removing leftovers of an aborted reboot sequence..."
@@ -1558,14 +1994,14 @@ fi
 # CRITICAL ENVIRONMENT-CHECK: Neustart, wenn wir NICHT in einem offiziellen Kernel sind.
 # Der Neustart selbst kommt erst nach allen Downloads (siehe unten).
 NEED_REBOOT=false
-if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NO_REBOOT" = false ] && [ "$(running_kind)" = custom ]; then
+if [ "$MODE" = build ] && [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NO_REBOOT" = false ] && [ "$(running_kind)" = custom ]; then
     NEED_REBOOT=true
 fi
-if in_container; then
+if [ "$MODE" = build ] && in_container; then
     info 'Container detected: the running kernel ${running} belongs to the host. Kernels built here are not booted by this container.' running="$(uname -r)"
 fi
 
-if [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NEED_REBOOT" = false ]; then
+if [ "$MODE" = build ] && [ "$RESUMED_FROM_REBOOT" = false ] && [ "$NEED_REBOOT" = false ]; then
     # Verwaiste Pakete werden nur im Rahmen einer Bereinigung entfernt
     if [ "$PURGE_CUSTOM" = true ]; then
         purge_old_custom_kernels
@@ -1620,7 +2056,7 @@ esac
 
 valid_kernel_version "$KERNEL_VERSION" || die 'Invalid kernel version: ${KERNEL_VERSION}'
 
-if kernel_present "$(expected_release "$KERNEL_VERSION")"; then
+if [ "$MODE" = build ] && kernel_present "$(expected_release "$KERNEL_VERSION")"; then
     info 'Kernel ${KERNEL_VERSION} is already built/installed!'
     if [ "$EXPLICIT_VERSION" = true ]; then
         ask_yn "$(t "Rebuild anyway?")" y || exit 0
@@ -1672,7 +2108,7 @@ find_debs "$EXPECT_REL"
 PREBUILT=false
 if [ -n "$DEB_IMAGE" ] && [ -n "$DEB_HEADERS" ]; then PREBUILT=true; fi
 SPACE_OK=true
-space_report "$PREBUILT" || SPACE_OK=false
+if [ "$MODE" = build ]; then space_report "$PREBUILT" || SPACE_OK=false; fi
 
 if [ "$DRY_RUN" = true ]; then
     say 'Download: ${DL_URL}'
@@ -1712,12 +2148,12 @@ mkdir -p "$WORK" || die 'Cannot create build folder ${WORK}.'
 touch "$WORK/$WORK_MARKER"
 
 SKIP_BUILD=false
-if [ "$PREBUILT" = true ]; then
+if [ "$MODE" = build ] && [ "$PREBUILT" = true ]; then
     info 'Found finished kernel packages for ${EXPECT_REL}.'
     if [ "$INSTALL_ONLY" = true ] || ask_yn "$(t "Skip build and only install & sign?")" y; then
         SKIP_BUILD=true
     fi
-elif [ "$INSTALL_ONLY" = true ]; then
+elif [ "$MODE" = build ] && [ "$INSTALL_ONLY" = true ]; then
     die '--install-only: no finished packages for ${EXPECT_REL} found in ${WORK}.'
 fi
 
@@ -1770,6 +2206,15 @@ download_source() {
     printf 'VERSION=%s\nURL=%s\nSHA256=%s\n' "$KERNEL_VERSION" "$DL_URL" "$want" > "$WORK/.prefetch"
     PF_VERSION="$KERNEL_VERSION"; PF_URL="$DL_URL"; PF_SHA="$want"
 }
+
+if [ "$MODE" != build ]; then
+    prepare_config_editor
+    case "$MODE" in
+        checkconfig) check_config_fragment ;;
+        editconfig) edit_config_fragment ;;
+    esac
+    exit 0
+fi
 
 if [ "$SKIP_BUILD" = false ]; then
     info "Installing dependencies..."
@@ -1835,30 +2280,7 @@ if [ "$SKIP_BUILD" = false ]; then
         say 'Using custom fragment: ${USER_FRAGMENT}'
         cp "$USER_FRAGMENT" .config-fragment
     else
-        cat > .config-fragment <<EOF
-#
-# Certificates for signature checking
-#
-CONFIG_SYSTEM_TRUSTED_KEYS=""
-CONFIG_SYSTEM_REVOCATION_KEYS=""
-CONFIG_LOCALVERSION="$LOCALVER"
-#
-# Android
-#
-CONFIG_ANDROID_BINDER_IPC=y
-CONFIG_ANDROID_BINDERFS=y
-CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder,binderfs"
-CONFIG_ANDROID_BINDER_IPC_SELFTEST=y
-# end of Android
-#
-# Performance monitoring
-#
-CONFIG_PERF_EVENTS_AMD_POWER=m
-#
-# Misc devices
-#
-CONFIG_NTSYNC=y
-EOF
+        default_fragment > .config-fragment
     fi
     ./scripts/kconfig/merge_config.sh .config .config-fragment
     make olddefconfig

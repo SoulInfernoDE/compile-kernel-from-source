@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$(realpath "$0")")/.."
 
 DOMAIN=kernel_upgrade
-LANGS=(de)
+LANGS=(de es fr it ja pl pt_BR ru zh_CN)
 POT=$(mktemp --suffix=.pot)   # template, only needed while this script runs
 trap 'rm -f "$POT"' EXIT
 
