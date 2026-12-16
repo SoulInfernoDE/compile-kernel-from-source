@@ -67,7 +67,17 @@ SETTING_DEFAULTS = {
     "PURGE_ORPHANS": "true",
     "AUTOSIGN": "true",
     "SAFETY_REBOOT": "true",
+    "MIRROR": "auto",          # auto = a mirror in China on Chinese systems, otherwise kernel.org
 }
+
+# Download servers offered in the GUI; the script knows the same names.
+MIRRORS = [
+    ("auto", "Automatisch", "Automatic"),
+    ("kernel.org", "kernel.org", "kernel.org"),
+    ("tuna", "TUNA (Tsinghua, China)", "TUNA (Tsinghua, China)"),
+    ("ustc", "USTC (China)", "USTC (China)"),
+    ("aliyun", "Aliyun (China)", "Aliyun (China)"),
+]
 
 
 def load_settings():
@@ -548,14 +558,22 @@ class MainWindow(Adw.ApplicationWindow):
         self.builddir_row.add_suffix(self.builddir_reset)
         self.builddir_row.add_suffix(choose)
         self.busy_widgets += [choose, self.builddir_reset]
+        self.mirror_row = Adw.ComboRow(
+            title=T("Download-Server", "Download server"),
+            subtitle=T("Für die Kernel-Quellen. „Automatisch“ nutzt auf chinesischen Systemen einen Spiegel in China; "
+                       "die Prüfsumme kommt immer von kernel.org.",
+                       "For the kernel sources. “Automatic” uses a mirror in China on Chinese systems; "
+                       "the checksum always comes from kernel.org."),
+            model=Gtk.StringList.new([T(de, en) for _key, de, en in MIRRORS]))
         for row in (self.reboot_row, self.purge_row, self.orphan_row, self.autosign_row, self.dbg_row,
-                    self.keep_row, self.jobs_row, self.builddir_row):
+                    self.keep_row, self.jobs_row, self.builddir_row, self.mirror_row):
             opts.add(row)
         page.add(opts)
         self._apply_settings()
         for row in (self.reboot_row, self.purge_row, self.orphan_row, self.autosign_row, self.dbg_row, self.keep_row):
             row.connect("notify::active", self._on_option_changed)
         self.jobs_row.connect("notify::value", self._on_option_changed)
+        self.mirror_row.connect("notify::selected", self._on_option_changed)
 
         self.space_group = Adw.PreferencesGroup(
             title=T("Speicherbedarf (geschätzt)", "Disk space needed (estimate)"),
@@ -795,6 +813,12 @@ class MainWindow(Adw.ApplicationWindow):
             self.keep_row.set_active(st["KEEP_SOURCE"] == "true")
             jobs = int(st["JOBS"]) if st["JOBS"].isdigit() else 0
             self.jobs_row.set_value(jobs if jobs > 0 else (os.cpu_count() or 1))
+            keys = [key for key, _de, _en in MIRRORS]
+            if st["MIRROR"] not in keys:  # a custom URL from the settings file
+                MIRRORS.append((st["MIRROR"], st["MIRROR"], st["MIRROR"]))
+                self.mirror_row.get_model().append(st["MIRROR"])
+                keys.append(st["MIRROR"])
+            self.mirror_row.set_selected(keys.index(st["MIRROR"]))
         finally:
             self._applying = False
         self._sync_options()
@@ -812,6 +836,8 @@ class MainWindow(Adw.ApplicationWindow):
         st = self.settings
         if row is self.orphan_row:
             st["PURGE_ORPHANS"] = "true" if row.get_active() else "false"
+        elif row is self.mirror_row:
+            st["MIRROR"] = MIRRORS[row.get_selected()][0]
         elif row is self.jobs_row:
             jobs = int(row.get_value())
             st["JOBS"] = "0" if jobs >= (self.status.get("cores") or os.cpu_count() or 1) else str(jobs)

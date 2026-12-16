@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.5.3)</h1>
+<h1 align="center">Kernel Upgrade (v4.6.0)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -17,6 +17,8 @@ Ein vollautomatisches Bash-Skript mit grafischer Oberfläche zum Kompilieren, In
 - **📦 Systemweite Integration (`--install-system`):** Installiert Skript und GUI nach `~/.scripts`, trägt den Pfad in `~/.bashrc` ein, legt einen Eintrag im Anwendungsmenü samt Icon an und aktiviert die Tab-Vervollständigung.
 
 - **Vollautomatisch:** Lädt den gewünschten Kernel von `kernel.org` (stable, longterm, mainline oder feste Version), prüft die SHA256-Prüfsumme, konfiguriert, baut und installiert ihn.
+
+- **🌏 Schnelle Downloads in China:** Von Festland-China aus ist kernel.org oft sehr langsam. Auf chinesischen Systemen (Sprache `zh_CN` oder eine chinesische Zeitzone) kommen die Quellen von einem Spiegel in China (TUNA, USTC oder Aliyun), bei Problemen automatisch von kernel.org. Die Prüfsumme kommt immer von kernel.org. Der Server lässt sich mit `--mirror` oder in der GUI wählen.
 
 - **Waydroid Ready:** Integriert automatisch ein `.config`-Fragment für **Binder/BinderFS** und **NTSYNC**. Ein eigenes Fragment kann unter `~/.config/kernel_upgrade/config-fragment` abgelegt werden.
 
@@ -62,6 +64,8 @@ Bauen
 --kernelversion VER     Version erzwingen (z. B. 6.12.1) oder Kanal: stable | longterm | mainline
 --jobs N                Anzahl paralleler Build-Jobs (Standard: alle Kerne)
 --build-dir DIR         Bauordner (Standard: ~/Downloads/kernel_upgrade_build)
+--mirror NAME           Download-Server: auto (Standard), kernel.org, tuna, ustc,
+                        aliyun oder eine eigene URL
 --no-reboot             Kein Sicherheits-Neustart; baut im laufenden Custom-Kernel
 --purge-custom          Löscht alte Custom-Kernel samt Resten
 --purge-orphans         Bei Bereinigungen zusätzlich verwaiste Pakete alter
@@ -101,6 +105,7 @@ PURGE_CUSTOM=false
 PURGE_ORPHANS=true
 AUTOSIGN=true
 SAFETY_REBOOT=true
+MIRROR=auto        # auto | kernel.org | tuna | ustc | aliyun | https://…
 ```
 
 ## 🔐 Secure Boot Hinweis

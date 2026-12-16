@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.5.3-stable"
+SCRIPT_VERSION="v4.6.0-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
@@ -65,6 +65,9 @@ Bauen:
                            stable | longterm | mainline
   --jobs N                 Anzahl paralleler Build-Jobs (Standard: alle Kerne).
   --build-dir DIR          Bauordner (Standard: ~/Downloads/kernel_upgrade_build).
+  --mirror NAME            Download-Server für die Kernel-Quellen: auto (Standard),
+                           kernel.org, tuna, ustc, aliyun oder eine eigene URL.
+                           "auto" nutzt auf chinesischen Systemen einen Spiegel in China.
                            Ist DIR nicht leer, wird darin "kernel_upgrade_build" angelegt.
   --no-reboot              Kein Sicherheits-Neustart; baut im laufenden Custom-Kernel.
   --purge-custom           Löscht alte Custom-Kernel samt Resten.
@@ -108,6 +111,9 @@ Build:
                            stable | longterm | mainline
   --jobs N                 Number of parallel build jobs (default: all cores).
   --build-dir DIR          Build folder (default: ~/Downloads/kernel_upgrade_build).
+  --mirror NAME            Download server for the kernel sources: auto (default),
+                           kernel.org, tuna, ustc, aliyun or a custom URL.
+                           "auto" uses a mirror in China on Chinese systems.
                            If DIR is not empty, "kernel_upgrade_build" is created in it.
   --no-reboot              No safety reboot; build from the running custom kernel.
   --purge-custom           Deletes old custom kernels including leftovers.
@@ -152,6 +158,7 @@ RESUMED_FROM_REBOOT=false
 INSTALL_ONLY=false
 IGNORE_SPACE=false
 BUILD_DIR_OPT=""
+MIRROR="auto"
 NO_REBOOT=false
 NO_UPDATE=false
 ASSUME_YES=false
@@ -180,6 +187,7 @@ load_config() {
         val="${val%$'\r'}"; val="${val#\"}"; val="${val%\"}"
         case "$key" in
             BUILD_DIR) BUILD_BASE="$val" ;;
+            MIRROR) if [ -n "$val" ]; then MIRROR="$val"; fi ;;
             JOBS) if [[ $val =~ ^[1-9][0-9]*$ ]]; then CPUCORES="$val"; fi ;;
             WITH_DBG) if is_bool "$val"; then WITH_DBG="$val"; fi ;;
             KEEP_SOURCE) if is_bool "$val"; then KEEP_SOURCE="$val"; fi ;;
@@ -219,6 +227,7 @@ while [[ $# -gt 0 ]]; do
     --install-only) INSTALL_ONLY=true; shift ;;
     --ignore-space) IGNORE_SPACE=true; shift ;;
     --build-dir) need_arg "$1" "${2:-}"; BUILD_DIR_OPT="$2"; shift 2 ;;
+    --mirror) need_arg "$1" "${2:-}"; MIRROR="$2"; shift 2 ;;
     --resumed) RESUMED_FROM_REBOOT=true; shift ;;
     --no-reboot) NO_REBOOT=true; shift ;;
     --no-update) NO_UPDATE=true; shift ;;
@@ -1139,11 +1148,12 @@ _kernel_upgrade_completions() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-h --help --version --kernelversion --jobs --no-reboot --build-dir --install-only --ignore-space --purge-custom --purge-orphans --no-purge-orphans --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --signonly --installautosign --uninstallautosign --install-system --update --update-check --no-update"
+    opts="-h --help --version --kernelversion --jobs --no-reboot --build-dir --mirror --install-only --ignore-space --purge-custom --purge-orphans --no-purge-orphans --with-dbg --keep-source -y --yes --no-autosign --dry-run --list --remove --cleanup --signonly --installautosign --uninstallautosign --install-system --update --update-check --no-update"
 
     case "$prev" in
         --kernelversion) COMPREPLY=( $(compgen -W "stable longterm mainline" -- "$cur") ); return 0 ;;
         --build-dir) COMPREPLY=( $(compgen -d -- "$cur") ); return 0 ;;
+        --mirror) COMPREPLY=( $(compgen -W "auto kernel.org tuna ustc aliyun" -- "$cur") ); return 0 ;;
         --remove|--signonly) COMPREPLY=( $(compgen -W "$(ls /boot/vmlinuz-* 2>/dev/null | sed 's|/boot/vmlinuz-||')" -- "$cur") ); return 0 ;;
     esac
     if [[ ${cur} == -* ]] ; then
@@ -1212,6 +1222,68 @@ install_systemwide() {
 # ==============================================================================
 # STATUS / LISTE
 # ==============================================================================
+
+# ==============================================================================
+# DOWNLOAD-SPIEGEL
+# ==============================================================================
+
+# Von China aus ist cdn.kernel.org oft sehr langsam. Die Spiegel unten sind
+# vollständige Kopien von /pub/linux/kernel/; die Prüfsumme kommt trotzdem immer
+# von kernel.org, damit ein Spiegel keine veränderte Datei unterschieben kann.
+KERNEL_ORG_BASE="https://cdn.kernel.org/pub/linux/kernel"
+mirror_base() { # Name -> Basis-URL (entspricht $KERNEL_ORG_BASE)
+    case "$1" in
+        kernel.org|kernelorg|cdn) echo "$KERNEL_ORG_BASE" ;;
+        tuna) echo "https://mirrors.tuna.tsinghua.edu.cn/kernel" ;;
+        ustc) echo "https://mirrors.ustc.edu.cn/kernel.org/linux/kernel" ;;
+        aliyun) echo "https://mirrors.aliyun.com/linux-kernel" ;;
+        https://*|http://*) echo "${1%/}" ;;
+        *) return 1 ;;
+    esac
+}
+
+in_china() { # Systemsprache oder Zeitzone deuten auf Festland-China
+    local tz=""
+    tz=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+    [ -n "$tz" ] || tz=$(cat /etc/timezone 2>/dev/null || true)
+    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in zh_CN*|zh_SG*) return 0 ;; esac
+    case "$tz" in Asia/Shanghai|Asia/Chongqing|Asia/Chungking|Asia/Harbin|Asia/Urumqi|Asia/Kashgar|PRC) return 0 ;; esac
+    return 1
+}
+
+# Reihenfolge der Download-Quellen für die gewählte Einstellung (kernel.org zuletzt)
+mirror_candidates() {
+    local m
+    case "$MIRROR" in
+        auto) if in_china; then for m in tuna ustc aliyun; do mirror_base "$m"; done; fi ;;
+        kernel.org|kernelorg|cdn) ;;
+        *) mirror_base "$MIRROR" || err "Unbekannter Spiegel: $MIRROR - nutze kernel.org." "Unknown mirror: $MIRROR - using kernel.org." ;;
+    esac
+    echo "$KERNEL_ORG_BASE"
+}
+
+# Antwortet ein Spiegel mit der echten Datei (nicht mit einer Fehlerseite)?
+mirror_has_file() { # $1 = URL
+    local out
+    out=$(curl -sL --max-time 15 -r 0-0 -o /dev/null -w '%{http_code} %{content_type}' "$1" 2>/dev/null || true)
+    case "$out" in 200\ text/html*|206\ text/html*) return 1 ;; 200\ *|206\ *) return 0 ;; esac
+    return 1
+}
+
+# Prüfsumme der Datei laut kernel.org (Ausweg: der Spiegel, mit Hinweis)
+kernel_org_checksum() { # $1 = Spiegel-Basis, über die heruntergeladen wurde
+    local rel="${DL_URL#"$KERNEL_ORG_BASE"/}" sum=""
+    rel="${rel%/*}/sha256sums.asc"
+    sum=$(curl -fsSL --max-time 60 "$KERNEL_ORG_BASE/$rel" 2>/dev/null | awk -v f="$TARBALL" '$2 == f { print $1 }' || true)
+    if [ -z "$sum" ] && [ "$1" != "$KERNEL_ORG_BASE" ]; then
+        sum=$(curl -fsSL --max-time 60 "$1/$rel" 2>/dev/null | awk -v f="$TARBALL" '$2 == f { print $1 }' || true)
+        if [ -n "$sum" ]; then
+            info "kernel.org nicht erreichbar - nutze die Prüfsummenliste des Spiegels." \
+                 "kernel.org not reachable - using the mirror's checksum list."
+        fi
+    fi
+    printf '%s' "$sum"
+}
 
 # ==============================================================================
 # SPEICHERBEDARF
@@ -1599,6 +1671,10 @@ space_report "$PREBUILT" || SPACE_OK=false
 
 if [ "$DRY_RUN" = true ]; then
     say "Download: $DL_URL" "Download: $DL_URL"
+    if [[ $DL_URL == "$KERNEL_ORG_BASE"/* ]]; then
+        say "Download-Server (in dieser Reihenfolge): $(mirror_candidates | paste -sd' ')" \
+            "Download servers (in this order): $(mirror_candidates | paste -sd' ')"
+    fi
     say "Build-Verzeichnis: $WORK (make -j$CPUCORES bindeb-pkg)" "Build directory: $WORK (make -j$CPUCORES bindeb-pkg)"
     if [ "$NEED_REBOOT" = true ]; then
         say "Danach Sicherheits-Neustart:" "Then safety reboot:"
@@ -1652,7 +1728,7 @@ BUILD_SECONDS=0
 # Lädt die Quellen und prüft sie. Liegen sie aus einem früheren Lauf (etwa vor dem
 # Sicherheits-Neustart) bereits geprüft vor, wird kein Netzwerk gebraucht.
 download_source() {
-    local want="" got
+    local want="" got base url used="" rel host
     if [ -f "$WORK/$TARBALL" ] && [ "$PF_VERSION" = "$KERNEL_VERSION" ] && [ "$PF_URL" = "$DL_URL" ]; then
         if [ -z "$PF_SHA" ] || [ "$(sha256sum "$WORK/$TARBALL" | cut -d' ' -f1)" = "$PF_SHA" ]; then
             ok "$TARBALL liegt bereits vor und ist geprüft." "$TARBALL is already present and verified."
@@ -1660,10 +1736,24 @@ download_source() {
         fi
     fi
     rm -f -- "${WORK:?}/.prefetch"
-    wget -c -q --show-progress -P "$WORK" "$DL_URL"
 
-    if [[ $DL_URL == https://cdn.kernel.org/* ]]; then
-        want=$(curl -fsSL --max-time 30 "${DL_URL%/*}/sha256sums.asc" 2>/dev/null | awk -v f="$TARBALL" '$2 == f { print $1 }' || true)
+    if [[ $DL_URL == "$KERNEL_ORG_BASE"/* ]]; then
+        # Spiegel nacheinander versuchen; ein abgebrochener Download wird beim
+        # nächsten Server fortgesetzt (gleiche Datei, Prüfsumme sichert ab).
+        rel="${DL_URL#"$KERNEL_ORG_BASE"/}"
+        while IFS= read -r base; do
+            url="$base/$rel"
+            host="${base#*://}"; host="${host%%/*}"
+            if [ "$base" != "$KERNEL_ORG_BASE" ] && ! mirror_has_file "$url"; then
+                info "Spiegel $host nicht nutzbar - versuche den nächsten." "Mirror $host not usable - trying the next one."
+                continue
+            fi
+            say "Download von: ${url%/*}/" "Downloading from: ${url%/*}/"
+            if wget -c -q --show-progress -P "$WORK" "$url"; then used="$base"; break; fi
+            err "Download von $base fehlgeschlagen." "Download from $base failed."
+        done < <(mirror_candidates)
+        [ -n "$used" ] || die "Kernel-Quellen konnten von keinem Server geladen werden." "Kernel sources could not be downloaded from any server."
+        want=$(kernel_org_checksum "$used")
         if [ -n "$want" ]; then
             got=$(sha256sum "$WORK/$TARBALL" | cut -d' ' -f1)
             if [ "$want" != "$got" ]; then
@@ -1675,6 +1765,9 @@ download_source() {
         else
             info "Keine Prüfsumme für $TARBALL gefunden - überspringe Prüfung." "No checksum found for $TARBALL - skipping verification."
         fi
+    else
+        # z. B. rc-Versionen von git.kernel.org: dafür gibt es keine Spiegel
+        wget -c -q --show-progress -P "$WORK" "$DL_URL"
     fi
     printf 'VERSION=%s\nURL=%s\nSHA256=%s\n' "$KERNEL_VERSION" "$DL_URL" "$want" > "$WORK/.prefetch"
     PF_VERSION="$KERNEL_VERSION"; PF_URL="$DL_URL"; PF_SHA="$want"

@@ -1,4 +1,4 @@
-<h1 align="center">Kernel Upgrade (v4.5.3)</h1>
+<h1 align="center">Kernel Upgrade (v4.6.0)</h1>
 
 <p align="center"><img src="assets/kernel_upgrade.png" width="128" alt="Kernel Upgrade"></p>
 
@@ -17,6 +17,8 @@ A fully automated bash script with a graphical front end to compile, install, an
 - **📦 Global Integration (`--install-system`):** Installs script and GUI to `~/.scripts`, configures your `~/.bashrc` PATH, adds an application menu entry with icon, and activates tab completion.
 
 - **Fully Automated:** Downloads the requested kernel from `kernel.org` (stable, longterm, mainline or a fixed version), verifies the SHA256 checksum, configures, builds, and installs it.
+
+- **🌏 Fast Downloads in China:** kernel.org is often very slow from mainland China. On Chinese systems (language `zh_CN` or a China time zone) the sources are loaded from a mirror in China (TUNA, USTC or Aliyun), falling back to kernel.org automatically. The checksum is always taken from kernel.org. The server can be chosen with `--mirror` or in the GUI.
 
 - **Waydroid Ready:** Automatically merges a `.config` fragment for **Binder/BinderFS** and **NTSYNC**. Drop your own fragment at `~/.config/kernel_upgrade/config-fragment` to override it.
 
@@ -62,6 +64,8 @@ Build
 --kernelversion VER     Force a version (e.g. 6.12.1) or a channel: stable | longterm | mainline
 --jobs N                Number of parallel build jobs (default: all cores)
 --build-dir DIR         Build folder (default: ~/Downloads/kernel_upgrade_build)
+--mirror NAME           Download server: auto (default), kernel.org, tuna, ustc,
+                        aliyun or a custom URL
 --no-reboot             No safety reboot; build from the running custom kernel
 --purge-custom          Deletes old custom kernels including leftovers
 --purge-orphans         During cleanups, also remove orphaned packages of old
@@ -101,6 +105,7 @@ PURGE_CUSTOM=false
 PURGE_ORPHANS=true
 AUTOSIGN=true
 SAFETY_REBOOT=true
+MIRROR=auto        # auto | kernel.org | tuna | ustc | aliyun | https://…
 ```
 
 ## 🔐 Secure Boot Note
