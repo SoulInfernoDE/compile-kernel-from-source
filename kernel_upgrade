@@ -5,7 +5,7 @@
 #
 
 # --- VERSION ---
-SCRIPT_VERSION="v4.8.3-stable"
+SCRIPT_VERSION="v4.8.4-stable"
 REPO_RAW="${KU_REPO_RAW:-https://raw.githubusercontent.com/SoulInfernoDE/compile-kernel-from-source/refs/heads/waydroid}"
 UPDATE_URL="$REPO_RAW/kernel_upgrade"
 
